@@ -12,7 +12,7 @@ if (!rootElement) {
 
 createRoot(rootElement).render(
   <StrictMode>
-      <SdkProvider device_type='controller'>
+      <SdkProvider deviceType="controller">
         <ControllerRouter />
       </SdkProvider>
   </StrictMode>,

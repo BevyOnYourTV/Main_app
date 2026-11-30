@@ -1,9 +1,13 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { MemoryRouter } from 'react-router'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { findGameById } from '../../../src/console/data/gameCatalog'
 import { setSessionSelectedGame } from '../../../src/console/data/selectedGameSession'
 import { LobbyPage } from '../../../src/console/pages/LobbyPage'
+
+vi.mock('../../../src/shared/provider/sdk-context', () => ({
+  useSdk: () => ({ roomCode: 'ABC123' }),
+}))
 
 describe('LobbyPage', () => {
   beforeEach(() => {
@@ -26,7 +30,7 @@ describe('LobbyPage', () => {
     expect(document.querySelector('aside')?.textContent).toContain(
       'Scan to join',
     )
-    expect(document.querySelector('aside')?.textContent).toContain('ABC 123')
+    expect(document.querySelector('aside')?.textContent).toContain('ABC123')
     expect(document.querySelectorAll('ol > li')).toHaveLength(8)
     expect(document.querySelectorAll('ol button')).toHaveLength(
       occupiedPlayerRows.length * 2,

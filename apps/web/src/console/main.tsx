@@ -18,7 +18,7 @@ if (!rootElement) {
 
 createRoot(rootElement).render(
   <StrictMode>
-    <SdkProvider device_type='console'>
+    <SdkProvider deviceType="console">
       <ConsoleRouter/>
     </SdkProvider>
   </StrictMode>,

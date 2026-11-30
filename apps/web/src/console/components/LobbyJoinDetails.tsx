@@ -6,7 +6,6 @@ type LobbyJoinDetailsProps = {
 
 export function LobbyJoinDetails({ roomCode }: LobbyJoinDetailsProps) {
   const url = `https://192.168.1.22:8080/controller/join/${roomCode}`
-  // may need editing depending on how the join route is structured in the server-side routing. This is just a placeholder for demonstration purposes.
 
   return (
     <aside aria-labelledby="join-heading" className="flex flex-col gap-5">

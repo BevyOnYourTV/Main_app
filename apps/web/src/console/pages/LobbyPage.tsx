@@ -12,7 +12,7 @@ import {
 import { LobbyJoinDetails } from '../components/LobbyJoinDetails'
 import { LobbyNavigationRail } from '../components/LobbyNavigationRail'
 import { getSessionSelectedGame } from '../data/selectedGameSession'
-import { useSdk } from '../../shared/provider/SdkContext'
+import { useSdk } from '../../shared/provider/sdk-context'
 
 const mockPlayers: LobbyPlayer[] = [
   { id: 1, name: 'Player 1', status: 'Connected' },

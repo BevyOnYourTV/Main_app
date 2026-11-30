@@ -33,6 +33,10 @@ npm run lint
 npm test
 ```
 
+The realtime client connects to `http://localhost:3000/realtime` by default.
+Set `VITE_REALTIME_SERVER_URL` to the server's reachable Socket.IO namespace
+when testing controllers on another device.
+
 ## Styling
 
 Tailwind CSS is available in both application entry points through
