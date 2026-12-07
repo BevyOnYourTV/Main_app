@@ -46,6 +46,7 @@ ENABLE_REALTIME_TESTER=true npm run start:dev --workspace server
 Then open `http://localhost:3000/dev/realtime-tester`. It simulates a console and controllers and provides buttons for room creation/join, menu commands, game start, pause/resume/stop, player removal, controller layout, input, ping and session reconnection. The route is not registered unless the environment variable is enabled.
 
 See [the full connection lifecycle guide](./docs/connection-lifecycle.md) for the host and one/two-controller event sequence, payloads, game messaging, and reconnection flow.
+See the [frontend realtime protocol reference](./docs/frontend-protocol.md) for the payload shapes, validation rules, event recipients, and game SDK message types.
 
 ## Connect a console
 
@@ -74,7 +75,7 @@ After connecting, send `session:hello` with role `controller`. Once `session:rea
 socket.emit('room:join', {
   v: 0.2,
   timestamp: Date.now(),
-  payload: { roomCode: 'AB12CD', nickname: 'Alex' },
+  payload: { roomCode: '123456', nickname: 'Alex' },
 })
 socket.on('room:joined', ({ payload }) => savePlayerId(payload.playerId))
 socket.on('room:state', ({ payload }) => renderLobby(payload))
