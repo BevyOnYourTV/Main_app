@@ -42,7 +42,9 @@ describe('RealtimeGateway', () => {
       [controllerSocket.id, controllerSocket],
     ]);
     const broadcast = vi.fn();
+    const debug = vi.fn();
     Object.assign(gateway, {
+      logger: { debug },
       server: {
         sockets: socketMap,
         to: vi.fn(() => ({ emit: (event: string, data: unknown) => broadcast(event, data) })),
@@ -79,6 +81,10 @@ describe('RealtimeGateway', () => {
     }));
 
     expect(consoleEvents.some(({ event, data }) => event === 'player:action' && Boolean(data))).toBe(true);
+    expect(debug).toHaveBeenCalledWith('Socket connected socket=console-');
+    expect(debug).toHaveBeenCalledWith(expect.stringMatching(/^\[CSL\] Room created/));
+    expect(debug).toHaveBeenCalledWith(expect.stringMatching(/^\[CTR\] Controller joined/));
+    expect(debug).toHaveBeenCalledWith(expect.stringMatching(/^\[CSL\] Controller layout updated/));
   });
 
   it('rejects unauthenticated and malformed messages with a versioned error', () => {

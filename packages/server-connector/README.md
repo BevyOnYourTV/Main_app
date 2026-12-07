@@ -30,7 +30,7 @@ connector.connect('console');
 
 | API | Behavior |
 | --- | --- |
-| `init_connector(onRoomCodeChange?)` | Creates a connector and registers its listeners. The connection starts when you call `connect`. |
+| `init_connector(onRoomCodeChange?, options?)` | Creates a connector and registers its listeners. The connection starts when you call `connect`. |
 | `connect('console')` | Connects as a console. If the server does not restore a room for the session, the connector requests a new one. |
 | `connect('controller')` | Connects as a controller and establishes or resumes its session. Joining a room by code requires a separate app flow. |
 | `closeConnection()` | Disconnects the socket and stops automatic reconnection. Call it when the owner of the connection unmounts or is done using it. |
@@ -38,3 +38,15 @@ connector.connect('console');
 The optional callback receives a `string` whenever the server sends `room:state`, including after room creation and successful room restoration. The same code can arrive more than once as the room state changes. The callback receives `null` on disconnect.
 
 Session tokens are stored in browser `sessionStorage` separately for consoles and controllers. On reconnect, the connector attempts to resume the saved session. If the server rejects the token as unauthorized, the connector clears it and starts a fresh session. Closing the connection keeps the saved token available for a later resume attempt.
+
+## Trace connector events
+
+The connector uses `console.log` in the browser developer console. Tracing is off by default. To enable it for the current tab, run this in the browser developer console and reload the page:
+
+```js
+sessionStorage.setItem('debugServerConnector', 'true');
+```
+
+Run `sessionStorage.removeItem('debugServerConnector')` and reload to turn tracing off. You can also override the browser setting by passing `{ debug: true }` or `{ debug: false }` as the second argument to `init_connector`.
+
+Tracing covers incoming and outgoing Socket.IO events and connection lifecycle events for both roles. The connector logs the event names alone for `session:ready` and `session:reconnect` to keep session tokens private.

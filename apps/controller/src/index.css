@@ -1,0 +1,149 @@
+:root {
+  background-color: rgb(22, 22, 22);
+  color: rgb(203, 203, 203);
+}
+
+.skip-link {
+  position: absolute;
+  inset-block-start: 0.5rem;
+  inset-inline-start: 0.5rem;
+  z-index: 1;
+  padding: 0.75rem;
+  background: Canvas;
+  color: CanvasText;
+}
+
+.skip-link:not(:focus) {
+  clip-path: inset(50%);
+}
+
+:is(:focus-visible, [data-snav-focused]:focus) {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.console-nav {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-block-end: 1px solid currentColor;
+}
+
+.console-nav a {
+  display: grid;
+  place-items: center;
+  min-block-size: 2.75rem;
+  padding: 0.5rem;
+  text-align: center;
+  text-decoration: underline;
+}
+
+.console-nav a + a {
+  border-inline-start: 1px solid currentColor;
+}
+
+.console-nav a[aria-current="page"] {
+  font-weight: bold;
+}
+
+.console-nav a:is(:focus-visible, [data-snav-focused]:focus) {
+  outline-offset: -3px;
+}
+
+.console-content {
+  padding: 1rem;
+}
+
+.console-heading {
+  margin-block-end: 1rem;
+  font-size: 1.5rem;
+  font-weight: bold;
+}
+
+.console-placeholder {
+  display: grid;
+  align-content: center;
+  min-block-size: 50vh;
+  text-align: center;
+}
+
+.lobby-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 3fr);
+  align-items: start;
+  gap: 1.5rem;
+}
+
+.lobby-players,
+.room-join-details {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.lobby-player,
+.lobby-empty-slot {
+  display: grid;
+  align-items: center;
+  min-block-size: 2.75rem;
+  border: 1px solid currentColor;
+}
+
+.lobby-player {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 0.5rem;
+  padding-inline: 0.5rem;
+  overflow-wrap: anywhere;
+}
+
+.lobby-player-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.lobby-player-actions button {
+  min-block-size: 2rem;
+  padding-inline: 0.5rem;
+  border: 1px solid currentColor;
+}
+
+.lobby-player-actions button:disabled {
+  color: GrayText;
+}
+
+.lobby-empty-slot,
+.room-qr,
+.room-code {
+  place-items: center;
+  padding: 0.5rem;
+  text-align: center;
+}
+
+.room-qr,
+.room-code {
+  display: grid;
+  border: 1px solid currentColor;
+}
+
+.room-qr {
+  aspect-ratio: 1;
+}
+
+@media (max-width: 48rem) {
+  .lobby-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .room-join-details {
+    inline-size: min(100%, 24rem);
+  }
+}
+
+@media (max-width: 28rem) {
+  .lobby-player {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding-block: 0.5rem;
+  }
+
+  .lobby-player-actions {
+    grid-column: 1 / -1;
+  }
+}

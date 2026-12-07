@@ -1,7 +1,7 @@
 import { Outlet } from 'react-router';
 import Navbar from './components/NavBar/NavBar';
 import { createSpatialNavigation } from '@platform/spatial-navigation'
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { init_connector } from '@platform/server-connector';
 
 export type outletContextType = {
@@ -26,7 +26,7 @@ export default function App() {
       setRoomCode(newRoomCode);
     }
 
-    const { connect, closeConnection } = init_connector(onRoomCodeChange)
+    const { connect, closeConnection } = init_connector(onRoomCodeChange, true);
     connect('console')
 
     return () => {

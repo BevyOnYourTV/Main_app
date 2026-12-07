@@ -118,6 +118,8 @@ LOG_LEVEL=debug npm run start:dev --workspace server
 
 At the default log level, routine events remain hidden while warnings and errors stay visible. Debug output reports socket connections, authentication, room creation and membership, game lifecycle changes, session resumes/expiry, kicks, host migration, and rejected messages/actions. Entries include relevant room, player, game, or shortened socket ids. Session tokens and private message contents are never logged. Controller actions are not logged individually to keep input traffic from flooding the terminal.
 
+Gateway messages associated with a socket use `[CSL]` for an assigned console role and `[CTR]` for an assigned controller role. Before role assignment, entries such as `Socket connected` have no role tag.
+
 Unknown or malformed events are rejected and produce a versioned `error`; their requested action is not applied. The server rejects application events before the role handshake. Sockets that do not complete `session:hello` within five seconds are disconnected. Socket.IO's reconnect mechanism is supported; clients should listen to `connect`, `disconnect` and `connect_error`. After a new connection, send `session:reconnect` with the token from `session:ready` to resume the same in-memory session and room for up to 30 seconds. This handshake assigns a connection role; it does not verify a user account or device identity. See the [connection lifecycle guide](./docs/connection-lifecycle.md) for authorization, event errors, leave/kick behavior, and reconnect edge cases.
 
 ## Current scope and limits
