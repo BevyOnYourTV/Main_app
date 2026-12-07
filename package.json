@@ -9,6 +9,9 @@
   "scripts": {
     "lint": "npm run lint --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
-    "build": "npm run build --workspaces --if-present"
+    "build": "npm run build --workspaces --if-present",
+    "dev-console": "npm run dev --workspace=apps/console",
+    "dev-controller": "npm run dev --workspace=apps/controller",
+    "start-server": "npm run start --workspace=apps/server"
   }
 }
