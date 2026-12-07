@@ -44,7 +44,7 @@ type Room = {
   playerLayouts: Map<string, ControllerLayout>;
 };
 
-const CODE_ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+const CODE_ALPHABET = '0123456789';
 const MAX_PLAYERS = 8;
 const DISCONNECT_GRACE_MS = 30_000;
 const CLIENT_EVENTS = new Set<string>([

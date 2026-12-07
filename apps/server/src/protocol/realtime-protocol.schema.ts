@@ -29,8 +29,7 @@ const roomCodeSchema = z
   .trim()
   .min(4)
   .max(6)
-  .regex(/^[a-zA-Z0-9]+$/, 'Room code must be alphanumeric')
-  .transform((value) => value.toUpperCase());
+  .regex(/^\d+$/, 'Room code must contain only digits');
 const playerListSchema = z.array(playerSchema).max(MAX_PLAYERS_PER_ROOM);
 
 /** All Socket.IO event payloads are versioned and timestamped uniformly. */

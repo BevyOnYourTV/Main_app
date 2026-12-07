@@ -117,7 +117,11 @@ export class RealtimeTesterController {
   const hostStatus = document.getElementById('hostStatus');
   const hostStatusText = hostStatus;
   const roomCode = document.getElementById('roomCode');
-  if (!isConsole) roomCode.value = (params.get('room') || '').slice(0, 6);
+  if (!isConsole) roomCode.value = (params.get('room') || '').replace(/\D/g, '').slice(0, 6);
+  roomCode.addEventListener('input', () => {
+    const digits = roomCode.value.replace(/\D/g, '').slice(0, 6);
+    if (roomCode.value !== digits) roomCode.value = digits;
+  });
   const nickname = document.getElementById('nickname');
   const avatar = document.getElementById('avatar');
   const controllerList = document.getElementById('controllerList');
