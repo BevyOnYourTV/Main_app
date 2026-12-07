@@ -26,7 +26,7 @@ describe('LobbyPage', () => {
     expect(document.querySelector('aside')?.textContent).toContain(
       'Scan to join',
     )
-    expect(document.querySelector('aside')?.textContent).toContain('ABC 123')
+    expect(document.querySelector('aside')?.textContent).toContain('123456')
     expect(document.querySelectorAll('ol > li')).toHaveLength(8)
     expect(document.querySelectorAll('ol button')).toHaveLength(
       occupiedPlayerRows.length * 2,
