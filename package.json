@@ -10,8 +10,13 @@
     "lint": "npm run lint --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
     "build": "npm run build --workspaces --if-present",
+    "predev": "npm run build --workspace @platform/sdk",
+    "dev": "concurrently --kill-others --success first --names server,console,controller \"npm run start:dev --workspace=apps/server\" \"npm run dev-console\" \"npm run dev-controller\"",
     "dev-console": "npm run dev --workspace=apps/console",
     "dev-controller": "npm run dev --workspace=apps/controller",
     "start-server": "npm run start --workspace=apps/server"
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0"
   }
 }

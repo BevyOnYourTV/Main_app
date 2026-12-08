@@ -1,0 +1,61 @@
+.debug-console {
+  min-inline-size: 0;
+  border: 1px solid #666;
+  border-radius: 0.75rem;
+  background: #141414;
+}
+
+.debug-console summary {
+  box-sizing: border-box;
+  min-block-size: 2.75rem;
+  padding: 0.625rem 0.75rem;
+  cursor: pointer;
+}
+
+.debug-console-content {
+  padding: 0 0.75rem 0.75rem;
+}
+
+.debug-console-content p {
+  margin: 0.5rem 0 0;
+  color: #bfbfbf;
+}
+
+.debug-console button {
+  min-block-size: 2.75rem;
+  padding-inline: 0.75rem;
+  border: 1px solid #888;
+  border-radius: 0.5rem;
+  background: #242424;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.debug-console-entries {
+  max-block-size: min(16rem, 40dvh);
+  margin: 0.5rem 0 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+  font: 0.8125rem/1.5 ui-monospace, monospace;
+}
+
+.debug-console-entries li {
+  padding: 0.375rem 0.25rem;
+  border-block-end: 1px solid #404040;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.debug-console-entries time {
+  color: #bfbfbf;
+}
+
+.debug-console-warn {
+  color: #ffd479;
+}
+
+.debug-console-error {
+  color: #ff9a9a;
+}
