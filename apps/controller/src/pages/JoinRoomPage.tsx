@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { init_connector} from '@platform/server-connector';
 import { useOutletContext, useNavigate } from 'react-router'
 import type { outletContextType } from '../App.tsx'
+import DebugConsole from '../debug/DebugConsole.tsx'
 
 const digits = ['1', '2', '3', '4', '5', '6', '7', '8', '9'];
 const roomCodeLength = 6;
@@ -25,7 +26,11 @@ export default function JoinRoomPage() {
 
   function validateCode() {
     if (!canJoin) return;
-    connector.current ??= init_connector(setJoinedRoom);
+    connector.current ??= init_connector(
+      setJoinedRoom,
+      import.meta.env.DEV,
+      import.meta.env.DEV ? '/realtime' : undefined,
+    );
     connector.current.connect('controller');
     connector.current.joinRoom(roomCode, nickname.trim() || undefined);
   }
@@ -75,6 +80,7 @@ export default function JoinRoomPage() {
         </button>
       </div>
       <div role="status">{joinedRoom && `Joined room ${joinedRoom}.`}</div>
+      {import.meta.env.DEV && <DebugConsole />}
     </div>
   );
 }

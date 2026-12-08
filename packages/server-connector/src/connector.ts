@@ -4,6 +4,8 @@ import type { Envelope } from './envelop.js';
 
 type Role = 'console' | 'controller';
 
+const controllerJoinRetryLimit = 3;
+
 const sessionTokenKeys = {
   console: 'realtimeConsoleSessionToken',
   controller: 'realtimeControllerSessionToken',
@@ -18,8 +20,9 @@ export type Connector = {
 export function init_connector(
   onRoomCodeChange?: (roomCode: string | null) => void,
   debug: boolean = false,
+  endpoint = 'http://localhost:3000/realtime',
 ) : Connector {
-  const socket = io('http://localhost:3000/realtime', { autoConnect: false });
+  const socket = io(endpoint, { autoConnect: false });
   let role: Role;
   let resumingSession = false;
   let sessionReady = false;
@@ -83,6 +86,7 @@ export function init_connector(
   });
 
   socket.on('room:state', ({ payload }: Envelope<{ roomCode: string }>) => {
+    if (role === 'controller') socket.io.reconnectionAttempts(Infinity);
     onRoomCodeChange?.(payload.roomCode);
   });
 
@@ -91,9 +95,16 @@ export function init_connector(
     onRoomCodeChange?.(null);
   });
 
+  socket.io.on('reconnect_failed', () => {
+    // Disconnect to let the next explicit connect call start a fresh attempt.
+    closeConnection();
+    if (debug) console.warn('[server-connector] Connection retry limit reached');
+  });
+
   function connect(nextRole: Role) {
     if (socket.active) return;
     role = nextRole;
+    socket.io.reconnectionAttempts(role === 'controller' ? controllerJoinRetryLimit : Infinity);
     socket.connect();
   }
 
