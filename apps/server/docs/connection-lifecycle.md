@@ -88,14 +88,14 @@ host.on('room:created', ({ payload }) => {
 })
 ```
 
-The server creates a six-character code from an alphabet that avoids `0`, `1`, `I`, and `O`, assigns the host id, and sends:
+The server creates a six-digit room code as a string, assigns the host id, and sends:
 
 - `room:created` directly to the host, with `roomCode` and `hostId`.
 - `room:state` to the Socket.IO room, with the current players and `status: "waiting"`.
 
 The room and its session state are currently stored in server memory.
 
-Creating another room from the same console first leaves its current room. If it was host, the current room migrates to its first remaining controller, or closes if it has no controllers. Room codes are generated as six characters; incoming codes are trimmed, case-normalized, and validated as 4–6 alphanumeric characters.
+Creating another room from the same console first leaves its current room. If it was host, the current room migrates to its first remaining controller, or closes if it has no controllers. Incoming codes are trimmed, case-normalized, and validated as 4–6 alphanumeric characters.
 
 ## 2. Controllers join
 
@@ -110,7 +110,7 @@ controller.on('connect', () => {
 
 controller.on('session:ready', () => {
   controller.emit('room:join', envelope({
-    roomCode: 'U2ZGH4',
+    roomCode: '012345',
     nickname: 'Alex',
     avatar: 'avatar-1', // optional
   }))

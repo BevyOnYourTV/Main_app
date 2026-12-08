@@ -58,7 +58,7 @@ describe('RealtimeGateway', () => {
       payload: { roomCode: string };
     };
     const roomCode = created.payload.roomCode;
-    expect(roomCode).toMatch(/^[A-Z0-9]{6}$/);
+    expect(roomCode).toMatch(/^[0-9]{6}$/);
 
     gateway.handleConnection(controllerSocket as never);
     gateway.handleHello(controllerSocket as never, envelope({ role: 'controller' }));

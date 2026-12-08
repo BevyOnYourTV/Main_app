@@ -25,7 +25,7 @@ export type Room = {
   playerLayouts: Map<string, ControllerLayout>;
 };
 
-export const CODE_ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+export const ROOM_CODE_DIGITS = '0123456789';
 export const MAX_PLAYERS = 8;
 export const DISCONNECT_GRACE_MS = 30_000;
 export const CLIENT_EVENTS = new Set<string>([

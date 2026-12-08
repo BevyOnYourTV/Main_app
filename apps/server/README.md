@@ -68,13 +68,13 @@ socket.on('connect', () => {
 
 ## Connect a controller
 
-After connecting, send `session:hello` with role `controller`. Once `session:ready` arrives, join using the short code and a nickname:
+After connecting, send `session:hello` with role `controller`. Once `session:ready` arrives, join using the six-digit room code and a nickname:
 
 ```ts
 socket.emit('room:join', {
   v: 0.2,
   timestamp: Date.now(),
-  payload: { roomCode: 'AB12CD', nickname: 'Alex' },
+  payload: { roomCode: '012345', nickname: 'Alex' },
 })
 socket.on('room:joined', ({ payload }) => savePlayerId(payload.playerId))
 socket.on('room:state', ({ payload }) => renderLobby(payload))
