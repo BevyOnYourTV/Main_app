@@ -20,6 +20,7 @@ import {
   type RealtimeClientEvent,
   type RealtimeServerEvent,
 } from '../protocol/realtime-protocol.schema.js';
+import { ROOM_CODE_DIGITS } from './realtime.types.js';
 
 type Role = 'console' | 'controller';
 type RoomStatus = 'waiting' | 'playing' | 'paused' | 'finished';
@@ -46,7 +47,6 @@ type Room = {
   turnPlayerId: string | null;
 };
 
-const CODE_ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
 const MAX_PLAYERS = 8;
 const DISCONNECT_GRACE_MS = 30_000;
 const CLIENT_EVENTS = new Set<string>([
@@ -589,7 +589,7 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
   private generateRoomCode(): string {
     for (let attempt = 0; attempt < 20; attempt += 1) {
       let code = '';
-      for (let index = 0; index < 6; index += 1) code += CODE_ALPHABET[randomInt(CODE_ALPHABET.length)];
+      for (let index = 0; index < 6; index += 1) code += ROOM_CODE_DIGITS[randomInt(ROOM_CODE_DIGITS.length)];
       if (!this.rooms.has(code)) return code;
     }
     throw new Error('Unable to allocate a unique room code');
