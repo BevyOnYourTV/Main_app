@@ -1,7 +1,6 @@
 import { io } from 'socket.io-client';
 import { createEnvelope } from './envelop.js';
 import type { Envelope } from './envelop.js';
-import handleConsoleEvents from './console.js';
 import type { ServerEventPayloads } from './events.js';
 
 type Role = 'console' | 'controller';

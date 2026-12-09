@@ -22,19 +22,17 @@ export default function App() {
     }
   }, [])
 
-  
-
   useEffect(() => {
     function onRoomCodeChange(newRoomCode: string | null) {
       setRoomCode(newRoomCode);
     }
 
     const { connect, closeConnection, on } = init_connector(onRoomCodeChange, true);
-    
+
     const unsubSC = on('screen:command', (payload) => {
       navigation.current && handleNavigation(navigation.current, payload);
     });
-    
+
     connect('console')
 
     return () => {
