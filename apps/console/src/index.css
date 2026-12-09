@@ -124,6 +124,14 @@
   aspect-ratio: 1;
 }
 
+.room-qr svg {
+  width: 100%;
+  height: auto;
+  padding: 12%;
+  box-sizing: border-box;
+  background: white;
+}
+
 @media (max-width: 48rem) {
   .lobby-layout {
     grid-template-columns: minmax(0, 1fr);

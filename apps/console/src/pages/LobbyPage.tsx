@@ -29,7 +29,7 @@ export default function LobbyPage() {
           />
           <p role="status">{actionMessage}</p>
         </div>
-        <RoomJoinDetails roomCode={roomCode || 'XXX XXX'} />
+        <RoomJoinDetails roomCode={roomCode} />
       </div>
     </>
   )
