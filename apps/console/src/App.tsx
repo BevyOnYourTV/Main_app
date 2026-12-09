@@ -2,15 +2,18 @@ import { Outlet } from 'react-router';
 import Navbar from './components/NavBar/NavBar';
 import { createSpatialNavigation, type SpatialNavigation } from '@platform/spatial-navigation'
 import { useEffect, useRef, useState } from 'react';
-import { init_connector } from '@platform/server-connector';
+import { init_connector, type Connector } from '@platform/server-connector';
+import { subscribeToLobbyEvents, type LobbyState } from './handlers/lobbyHandler';
 import { handleNavigation } from './handlers/navigationHandler';
 
 export type outletContextType = {
-  roomCode: string | null;
+  lobby: LobbyState | null;
+  kickPlayer: (playerId: string) => void;
 };
 
 export default function App() {
-  const [roomCode, setRoomCode] = useState<string | null>(null);
+  const [lobby, setLobby] = useState<LobbyState | null>(null);
+  const connector = useRef<Connector | null>(null);
   const navigation = useRef<SpatialNavigation>(null)
 
   useEffect(() => {
@@ -23,29 +26,35 @@ export default function App() {
   }, [])
 
   useEffect(() => {
-    function onRoomCodeChange(newRoomCode: string | null) {
-      setRoomCode(newRoomCode);
-    }
+    const connection = init_connector((roomCode) => {
+      if (roomCode === null) setLobby(null);
+    }, true);
+    connector.current = connection;
+    const unsubscribeLobby = subscribeToLobbyEvents(connection, setLobby);
 
-    const { connect, closeConnection, on } = init_connector(onRoomCodeChange, true);
-
-    const unsubSC = on('screen:command', (payload) => {
-      navigation.current && handleNavigation(navigation.current, payload);
+    const unsubscribeNavigation = connection.on('screen:command', (payload) => {
+      if (navigation.current) handleNavigation(navigation.current, payload);
     });
 
-    connect('console')
+    connection.connect('console');
 
     return () => {
-      unsubSC();
-      closeConnection()
+      unsubscribeNavigation();
+      unsubscribeLobby();
+      connector.current = null;
+      connection.closeConnection();
     }
   }, [])
+
+  function kickPlayer(playerId: string) {
+    connector.current?.sendEvent('room:kick', { playerId });
+  }
 
   return (
     <>
       <Navbar />
       <main id="main-content" className="console-content">
-        <Outlet context={{ roomCode }} />
+        <Outlet context={{ lobby, kickPlayer } satisfies outletContextType} />
       </main>
     </>
   );

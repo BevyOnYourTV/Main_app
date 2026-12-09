@@ -1,4 +1,4 @@
-import type { ControllerAction } from '@platform/sdk';
+import type { ControllerAction, Player } from '@platform/sdk';
 
 export type ServerEventPayloads = {
   'screen:command': {
@@ -10,5 +10,14 @@ export type ServerEventPayloads = {
   'game:started': { gameId: string };
   'game:paused': { gameId?: string };
   'game:ended': { gameId?: string };
-  'player:joined': 	{ id: string, name: string, avatar?: string }
+  'room:state': {
+    roomCode: string;
+    hostId: string;
+    masterControllerId: string | null;
+    players: Player[];
+    gameId?: string;
+    status: 'waiting' | 'playing' | 'paused' | 'finished';
+  };
+  'player:joined': { player: Player };
+  'player:left': { playerId: string };
 };
