@@ -12,6 +12,7 @@
     "build": "tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@platform/sdk": "*",
     "socket.io-client": "^4.8.4"
   },
   "devDependencies": {

@@ -36,6 +36,15 @@ export function isHTMLElement(element: Element | null): element is HTMLElement {
   return !!constructor && element instanceof constructor
 }
 
+/** Check whether a current or previously focused element is still available. */
+export function isAvailableFocusTarget(element: HTMLElement): boolean {
+  return element.isConnected &&
+    !element.matches(':disabled, input[type="hidden"]') &&
+    !element.closest('dialog:not([open]), [hidden], [inert], [aria-hidden="true"], [aria-disabled="true"]') &&
+    styles(element)?.visibility === 'visible' &&
+    element.getClientRects().length > 0
+}
+
 /** Get the viewport bounds in client coordinates. */
 function viewport(document: Document): Rectangle {
   return { left: 0, top: 0, right: document.documentElement.clientWidth, bottom: document.documentElement.clientHeight }

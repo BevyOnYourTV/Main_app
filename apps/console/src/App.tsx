@@ -1,8 +1,9 @@
 import { Outlet } from 'react-router';
 import Navbar from './components/NavBar/NavBar';
-import { createSpatialNavigation } from '@platform/spatial-navigation'
-import { useEffect, useState } from 'react';
+import { createSpatialNavigation, type SpatialNavigation } from '@platform/spatial-navigation'
+import { useEffect, useRef, useState } from 'react';
 import { init_connector } from '@platform/server-connector';
+import { handleNavigation } from './handlers/navigationHandler';
 
 export type outletContextType = {
   roomCode: string | null;
@@ -10,14 +11,14 @@ export type outletContextType = {
 
 export default function App() {
   const [roomCode, setRoomCode] = useState<string | null>(null);
-
+  const navigation = useRef<SpatialNavigation>(null)
 
   useEffect(() => {
     const screen = document.getElementById('root') as HTMLElement
-    const navigation = createSpatialNavigation(screen)
+    navigation.current = createSpatialNavigation(screen)
     
     return () => {
-      navigation.destroy()
+      navigation.current?.destroy()
     }
   }, [])
 
@@ -26,10 +27,16 @@ export default function App() {
       setRoomCode(newRoomCode);
     }
 
-    const { connect, closeConnection } = init_connector(onRoomCodeChange, true);
+    const { connect, closeConnection, on } = init_connector(onRoomCodeChange, true);
+
+    const unsubSC = on('screen:command', (payload) => {
+      navigation.current && handleNavigation(navigation.current, payload);
+    });
+
     connect('console')
 
     return () => {
+      unsubSC();
       closeConnection()
     }
   }, [])

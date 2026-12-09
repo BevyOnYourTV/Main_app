@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url'
 import react, { reactCompilerPreset } from '@vitejs/plugin-react'
 import babel from '@rolldown/plugin-babel'
 import { defaultClientConditions, defineConfig, loadEnv } from 'vite'
+import tailwindcss from '@tailwindcss/vite'
 
 export default defineConfig(({ command, isPreview, mode }) => {
   const envDir = fileURLToPath(new URL('../../', import.meta.url))
@@ -36,7 +37,8 @@ export default defineConfig(({ command, isPreview, mode }) => {
     },
     plugins: [
       react(),
-      babel({ presets: [reactCompilerPreset()] })
+      babel({ presets: [reactCompilerPreset()] }),
+      tailwindcss(),
     ],
   }
 })

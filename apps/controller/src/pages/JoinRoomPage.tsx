@@ -1,6 +1,5 @@
 import { useSearchParams } from 'react-router';
 import { useEffect, useState } from 'react';
-import { init_connector} from '@platform/server-connector';
 import { useOutletContext, useNavigate } from 'react-router'
 import type { outletContextType } from '../App.tsx'
 import DebugConsole from '../debug/DebugConsole.tsx'
@@ -15,8 +14,7 @@ export default function JoinRoomPage() {
     return /^[0-9]{1,6}$/.test(code) ? code : '';
   });
   const [nickname, setNickname] = useState('');
-  const [joinedRoom, setJoinedRoom] = useState<string | null>(null);
-  const { connector } : outletContextType = useOutletContext()
+  const { connector, joinedRoom } : outletContextType = useOutletContext()
   const canJoin = roomCode.length === roomCodeLength;
   const navigate = useNavigate();
 
@@ -26,13 +24,7 @@ export default function JoinRoomPage() {
 
   function validateCode() {
     if (!canJoin) return;
-    connector.current ??= init_connector(
-      setJoinedRoom,
-      import.meta.env.DEV,
-      import.meta.env.DEV ? '/realtime' : undefined,
-    );
-    connector.current.connect('controller');
-    connector.current.joinRoom(roomCode, nickname.trim() || undefined);
+    connector.current?.joinRoom(roomCode, nickname.trim() || undefined);
   }
 
   useEffect(() => {

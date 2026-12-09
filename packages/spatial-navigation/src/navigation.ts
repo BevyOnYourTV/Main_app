@@ -4,7 +4,7 @@
  * @see https://drafts.csswg.org/css-spatial-nav-1/#nav
  */
 
-import { collectCandidates, comparePaintOrder, getInsideArea, getScrollStep, isHTMLElement, isNavigationContainer } from './dom.js'
+import { collectCandidates, comparePaintOrder, getInsideArea, getScrollStep, isAvailableFocusTarget, isHTMLElement, isNavigationContainer } from './dom.js'
 import type { Direction } from './geometry.js'
 import { selectNextCandidate } from './selection.js'
 
@@ -34,9 +34,13 @@ export interface SpatialNavigation {
   findNext(direction: Direction): HTMLElement | null
   /** Move focus or scroll in the given direction, returning whether the input was handled. */
   move(direction: Direction): boolean
+  /** Restore the previous focus target if it is still available. */
+  goBack(): boolean
+  /** Click the currently focused element inside the screen and report whether it was handled. */
+  confirm(): boolean
   /** Handle a keyboard event after the focused widget has had a chance to use it. */
   handleKeyDown(event: KeyboardEvent): void
-  /** Remove the screen's keyboard listener. */
+  /** Remove the screen's listeners and release its focus history. */
   destroy(): void
 }
 
@@ -101,11 +105,20 @@ function usesNativeArrows(target: HTMLElement): boolean {
 /**
  * Attach directional keyboard navigation to an application root. Mark logical groups
  * with `data-spatial-navigation-container`. Tab order and activation remain native.
- * Call `move` directly for other inputs, and `destroy` when the screen unmounts.
+ * Call `move`, `goBack`, or `confirm` for other inputs, and `destroy` when the screen unmounts.
  * React callers can set `listen: false` and forward `event.nativeEvent` from the
  * screen's bubbling `onKeyDown` so descendant React handlers run first.
  */
 export function createSpatialNavigation(root: HTMLElement, options: SpatialNavigationOptions = {}): SpatialNavigation {
+  const focusHistory: HTMLElement[] = []
+
+  function recordFocus(): void {
+    const target = root.ownerDocument.activeElement
+    if (isHTMLElement(target) && target !== root && root.contains(target) && target !== focusHistory.at(-1)) {
+      focusHistory.push(target)
+    }
+  }
+
   /** Find the target that a directional move would focus. */
   function findNext(direction: Direction): HTMLElement | null {
     const step = findStep(root, direction)
@@ -129,6 +142,28 @@ export function createSpatialNavigation(root: HTMLElement, options: SpatialNavig
     }
   }
 
+  function goBack(): boolean {
+    const active = root.ownerDocument.activeElement
+    const previousIndex = focusHistory.length - (focusHistory.at(-1) === active ? 2 : 1)
+    const previous = focusHistory[previousIndex]
+    if (!previous || !root.contains(previous) || !isAvailableFocusTarget(previous)) return false
+
+    previous.focus()
+    if (root.ownerDocument.activeElement !== previous) return false
+
+    // Discard the entry we went back from and the duplicate recorded by focusin.
+    focusHistory.length = previousIndex + 1
+    return true
+  }
+
+  function confirm(): boolean {
+    const active = root.ownerDocument.activeElement
+    if (!isHTMLElement(active) || active === root || !root.contains(active) || !isAvailableFocusTarget(active)) return false
+
+    active.click()
+    return true
+  }
+
   /** Give a focused widget the first chance to consume an arrow before moving focus. */
   function handleKeyDown(event: KeyboardEvent): void {
     if (event.defaultPrevented || event.isComposing || event.shiftKey || event.ctrlKey || event.altKey || event.metaKey) return
@@ -138,11 +173,14 @@ export function createSpatialNavigation(root: HTMLElement, options: SpatialNavig
     if (move(direction)) event.preventDefault()
   }
 
-  /** Remove the listener installed for this navigator. */
   function destroy(): void {
     root.removeEventListener('keydown', handleKeyDown)
+    root.removeEventListener('focusin', recordFocus, true)
+    focusHistory.length = 0
   }
 
+  recordFocus()
+  root.addEventListener('focusin', recordFocus, true)
   if (options.listen !== false) root.addEventListener('keydown', handleKeyDown)
-  return { findNext, move, handleKeyDown, destroy }
+  return { findNext, move, goBack, confirm, handleKeyDown, destroy }
 }
