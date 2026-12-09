@@ -18,10 +18,13 @@ export default function App() {
       import.meta.env.DEV,
       import.meta.env.DEV ? '/realtime' : undefined,
     );
-    connector.current.connect('controller');
+    const connection = connector.current;
+    const unsubscribe = connection.on('host:changed', (payload) => console.log(payload));
+    connection.connect('controller');
 
     return () => {
-      connector.current?.closeConnection();
+      unsubscribe();
+      connection.closeConnection();
     };
   }, []);
 

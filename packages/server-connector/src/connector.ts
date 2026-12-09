@@ -2,7 +2,7 @@ import { io } from 'socket.io-client';
 import { createEnvelope } from './envelop.js';
 import type { Envelope } from './envelop.js';
 import handleConsoleEvents from './console.js';
-import handleControllerEvents from './controller.js';
+import type { ServerEventPayloads } from './events.js';
 
 type Role = 'console' | 'controller';
 
@@ -21,6 +21,11 @@ type ConnectionOptions = {
 export type Connector = {
   connect: (role: Role, options?: ConnectionOptions) => void;
   closeConnection: () => void;
+  /** Listen for a server event and return a function that removes this listener. */
+  on: <Event extends keyof ServerEventPayloads>(
+    event: Event,
+    handler: (payload: ServerEventPayloads[Event]) => void,
+  ) => () => void;
   joinRoom: (roomCode: string, nickname?: string, avatarUrl?: string | null) => void;
   sendEvent: (event: string, payload: unknown) => void;
 };
@@ -32,14 +37,11 @@ export type Connector = {
  * @param onRoomCodeChange Receives the room code on `room:state` and `null` on disconnect.
  * @param debug Enables logging of socket events and connection status. Defaults to `false`.
  * @param endpoint Socket.IO namespace URL. Defaults to `http://localhost:3000/realtime`.
- * @param OnEvent Receives the payload of `screen:command` events handled by the console.
- * @returns A connector with `connect`, `closeConnection`, `joinRoom`, and `sendEvent` methods.
  */
 export function init_connector(
   onRoomCodeChange?: (roomCode: string | null) => void,
   debug: boolean = false,
   endpoint = 'http://localhost:3000/realtime',
-  OnEvent?: (event: string, payload: unknown) => void,
 ) : Connector {
   const socket = io(endpoint, { autoConnect: false });
   let role: Role;
@@ -69,13 +71,16 @@ export function init_connector(
     socket.emit('session:hello', createEnvelope({ role }));
   }
 
-  socket.once('connect', () => {
-    if (role === "console") {
-      handleConsoleEvents(socket, OnEvent)
-    } else if (role === "controller") {
-      handleControllerEvents(socket)
-    }
-  });
+  function on<Event extends keyof ServerEventPayloads>(
+    event: Event,
+    handler: (payload: ServerEventPayloads[Event]) => void,
+  ): () => void {
+    const listener = ({ payload }: Envelope<ServerEventPayloads[Event]>) => handler(payload);
+    socket.on<keyof ServerEventPayloads>(event, listener);
+    return () => {
+      socket.off<keyof ServerEventPayloads>(event, listener);
+    };
+  }
 
   function failRoomResume() {
     const notify = onRoomResumeFailure;
@@ -195,5 +200,5 @@ export function init_connector(
     socket.emit(event, createEnvelope(payload));
   }
 
-  return { connect, closeConnection, joinRoom, sendEvent };
+  return { connect, closeConnection, on, joinRoom, sendEvent };
 }

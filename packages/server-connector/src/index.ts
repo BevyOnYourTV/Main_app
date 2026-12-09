@@ -3,3 +3,4 @@
  */
 export { init_connector } from './connector.js'
 export type { Connector } from './connector.js'
+export type { ServerEventPayloads } from './events.js'
