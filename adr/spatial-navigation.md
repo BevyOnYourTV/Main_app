@@ -8,10 +8,11 @@ Use Norigin Spatial Navigation for directional focus and activation. Keep native
 
 ## Status
 
-Implemented.
+Invalidated.
 
 - 2026-11-03 — First implementation recorded in [`e52aafb`](https://github.com/BevyOnYourTV/Main_app/commit/e52aafb5792a6d65d2b1a1d53f53509f9a01de75).
 - 2026-11-16 — Confirmed when the implementation reached `main` in [`8a1d210`](https://github.com/BevyOnYourTV/Main_app/commit/8a1d210d5c0b3ad18d1b5d8d37154fa4733a9785).
+- 2026-12-07 — [spatial-navigation-overhaul](./spatial-navigation-overhaul.md) invalidates this AD.
 
 ## Group
 
@@ -52,7 +53,7 @@ Components can respond to directional focus and remote confirmation while retain
 
 ## Related requirements
 
-Support controller and keyboard navigation. The project guidance records this explicitly in the follow-up commit.
+Support controller and keyboard navigation.
 
 ## Related artifacts
 
