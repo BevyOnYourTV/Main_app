@@ -7,6 +7,13 @@ export const gameManifestSchema = z
   .object({
     id: z.string().regex(/^[a-z0-9-]+$/),
     name: z.string().min(1).max(60),
+    description: z.string().trim().min(1),
+    splashImage: z.string()
+      .regex(
+        /^(?:[\w-][\w.-]*\/)*[\w-][\w.-]*\.(?:avif|gif|jpe?g|png|svg|webp)$/,
+        'Use a relative image path such as images/splash.webp',
+      )
+      .optional(),
     version: z.string().regex(/^\d+\.\d+\.\d+$/),
     entry: z.string().min(1),
     minPlayers: z.number().int().min(1).max(MAX_PLAYERS_PER_ROOM),
