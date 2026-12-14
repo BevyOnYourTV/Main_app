@@ -7,11 +7,22 @@ This repository contains the main AirConsole application. The current web client
 ## Project structure
 
 ```text
-apps/
-  web/    React and TypeScript web application
+root
+├─apps
+│ ├── console     # the main screen > react
+│ ├── controller  # the mobile app  > react
+│ └── server      # the backend     > nest.js
+├─packages
+│ ├── sdk                 # normalize communication between the game, controller and the screen
+│ ├── simulator           # TODO
+│ ├── server-connector    # handle the implementation of the communication from the front to the server
+│ └── spatial-navigation  # implement spatial navigation as described by https://drafts.csswg.org/css-spatial-nav-1/
+└─games
+  ├── example-game  # example to show how to integrate the sdk and handle communication
+  ├── party-game    # TODO
+  ├── action-game   # TODO
+  └── strategy-game # TODO
 ```
-
-The web application is intended to support the shared landing experience, the TV/desktop console, and the mobile controller interface.
 
 ## Getting started
 
@@ -29,6 +40,19 @@ npm run dev
 ```
 
 Vite prints the local development URL after the server starts.
+
+### Run the realtime server
+
+With Node.js 24, from the repository root:
+
+```bash
+npm install
+cp .env.example .env
+npm run build --workspace @platform/sdk
+npm run start:dev --workspace server
+```
+
+The server uses port `3000` for HTTP and Socket.IO (`/realtime`). Development debugging uses port `9229`. See the [server configuration and ports](apps/server/README.md#environment-and-ports) for `.env` variables and Docker host port mappings.
 
 ### Available checks
 
