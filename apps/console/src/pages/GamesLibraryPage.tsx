@@ -1,5 +1,5 @@
 
-import { useOutletContext } from 'react-router'
+import { useNavigate, useOutletContext } from 'react-router'
 import type { OutletContext } from '../App'
 import type { GameManifest } from '@platform/sdk'
 import GameCard from '../components/GameCard/GameCard';
@@ -11,6 +11,7 @@ export function playerCountMatch(playerCount: number, min: number, max: number) 
 
 export default function GamesLibraryPage() {
   const { games, lobby, actions } = useOutletContext<OutletContext>()
+  const navigate = useNavigate()
   const playercount = lobby?.players.length ?? 0
 
   function playGame(game: GameManifest) {
@@ -18,6 +19,7 @@ export default function GamesLibraryPage() {
     if (canPlay) {
       console.log("playing : ", game.name)
       actions.startGame(game.id)
+      void navigate('/play')
     } else {
       console.log("you do not have the right number of player to play")
     }

@@ -1,8 +1,8 @@
 import { Outlet } from 'react-router';
 import Navbar from './components/NavBar/NavBar';
 import { createSpatialNavigation, type SpatialNavigation } from '@platform/spatial-navigation'
-import { useEffect, useRef, useState } from 'react';
-import { init_connector, type Connector } from '@platform/server-connector';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { init_connector, type Connector, type ServerEventPayloads } from '@platform/server-connector';
 import { gameLibrary } from './handlers/gameLibraryHandler';
 import { subscribeToLobbyEvents, type LobbyState } from './handlers/lobbyHandler';
 import { handleNavigation } from './handlers/navigationHandler';
@@ -12,6 +12,7 @@ export type OutletContext = {
   games: typeof gameLibrary
   lobby: LobbyState | null
   actions: ConsoleActions
+  subscribeToPlayerActions: (handler: (payload: ServerEventPayloads['player:action']) => void) => () => void
 }
 
 export default function App() {
@@ -52,12 +53,15 @@ export default function App() {
   const actions = createConsoleActions((event, payload) => {
     connector.current?.sendEvent(event, payload)
   })
+  const subscribeToPlayerActions = useCallback<OutletContext['subscribeToPlayerActions']>((handler) => {
+    return connector.current?.on('player:action', handler) ?? (() => {})
+  }, [])
 
   return (
     <>
       <Navbar />
       <main id="main-content" className="console-content">
-        <Outlet context={{ games: gameLibrary, lobby, actions } satisfies OutletContext} />
+        <Outlet context={{ games: gameLibrary, lobby, actions, subscribeToPlayerActions } satisfies OutletContext} />
       </main>
     </>
   );

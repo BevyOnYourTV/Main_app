@@ -1,10 +1,11 @@
+import type { ScreenOutbound } from '@platform/sdk'
+import type { Connector } from '@platform/server-connector'
+
 export type ConsoleActions = {
   kickPlayer: (playerId: string) => void
   startGame: (gameId: string) => void
+  sendGameMessage: (message: ScreenOutbound) => void
 }
-
-// handlers/consoleActions.ts
-import type { Connector } from '@platform/server-connector'
 
 export function createConsoleActions(sendEvent: Connector['sendEvent']) : ConsoleActions {
   return {
@@ -13,6 +14,9 @@ export function createConsoleActions(sendEvent: Connector['sendEvent']) : Consol
     },
     startGame(gameId: string) {
       sendEvent('game:start', { gameId })
+    },
+    sendGameMessage(message) {
+      sendEvent('game:message', message)
     },
   }
 }
