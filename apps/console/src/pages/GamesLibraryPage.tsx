@@ -1,11 +1,29 @@
 
 import { useOutletContext } from 'react-router'
-import type { outletContextType } from '../App'
+import type { OutletContext } from '../App'
+import type { GameManifest } from '@platform/sdk'
+import GameCard from '../components/GameCard/GameCard';
+
+export function playerCountMatch(playerCount: number, min: number, max: number) {
+  return (playerCount >= min && playerCount <= max) ? true : false;
+}
+
 
 export default function GamesLibraryPage() {
-  const { games, lobby } = useOutletContext<outletContextType>()
-  const players = lobby?.players ?? []
+  const { games, lobby, actions } = useOutletContext<OutletContext>()
+  const playercount = lobby?.players.length ?? 0
 
+  function playGame(game: GameManifest) {
+    const canPlay = playerCountMatch(playercount, game.minPlayers, game.maxPlayers);
+    if (canPlay) {
+      console.log("playing : ", game.name)
+      actions.startGame(game.id)
+    } else {
+      console.log("you do not have the right number of player to play")
+    }
+  }
+
+  
   return (
     <section className="games-library" aria-labelledby="games-library-heading">
       <title>Game library | AirConsole</title>
@@ -16,40 +34,15 @@ export default function GamesLibraryPage() {
         ) : (
           <ul className="games-library-grid" role="list">
             {games.map((game) => (
-              <li key={game.id} className="games-library-card">
-                {game.splashImageUrl && (
-                  <img className="games-library-splash" src={game.splashImageUrl} alt="" loading="lazy" />
-                )}
-                <h2>{game.name}</h2>
-                <p>{game.description}</p>
-                <p>
-                  {game.minPlayers === game.maxPlayers
-                    ? game.minPlayers
-                    : `${game.minPlayers}–${game.maxPlayers}`}{' '}
-                  {game.maxPlayers === 1 ? 'player' : 'players'}
-                </p>
-                {game.accessibility.length > 0 && (
-                  <p>Accessibility: {game.accessibility.map((feature) => feature.replaceAll('-', ' ')).join(', ')}</p>
-                )}
-              </li>
+              <GameCard
+                key={game.id}
+                playercount={playercount}
+                game={game}
+                onclick={() => playGame(game)}
+              />
             ))}
           </ul>
         )}
-        <aside className="games-library-card" aria-labelledby="player-readiness-heading">
-          <h2 id="player-readiness-heading">Player readiness</h2>
-          {players.length === 0 ? (
-            <p>Waiting for players to join.</p>
-          ) : (
-            <ul className="player-readiness-list" role="list">
-              {players.map((player) => (
-                <li key={player.id}>
-                  <span>{player.name}</span>
-                  <span>Readiness unavailable</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </aside>
       </div>
     </section>
   )

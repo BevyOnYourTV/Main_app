@@ -6,12 +6,13 @@ import { init_connector, type Connector } from '@platform/server-connector';
 import { gameLibrary } from './handlers/gameLibraryHandler';
 import { subscribeToLobbyEvents, type LobbyState } from './handlers/lobbyHandler';
 import { handleNavigation } from './handlers/navigationHandler';
+import { type ConsoleActions, createConsoleActions } from './handlers/consoleActions';
 
-export type outletContextType = {
-  games: typeof gameLibrary;
-  lobby: LobbyState | null;
-  kickPlayer: (playerId: string) => void;
-};
+export type OutletContext = {
+  games: typeof gameLibrary
+  lobby: LobbyState | null
+  actions: ConsoleActions
+}
 
 export default function App() {
   const [lobby, setLobby] = useState<LobbyState | null>(null);
@@ -48,15 +49,15 @@ export default function App() {
     }
   }, [])
 
-  function kickPlayer(playerId: string) {
-    connector.current?.sendEvent('room:kick', { playerId });
-  }
+  const actions = createConsoleActions((event, payload) => {
+    connector.current?.sendEvent(event, payload)
+  })
 
   return (
     <>
       <Navbar />
       <main id="main-content" className="console-content">
-        <Outlet context={{ games: gameLibrary, lobby, kickPlayer } satisfies outletContextType} />
+        <Outlet context={{ games: gameLibrary, lobby, actions } satisfies OutletContext} />
       </main>
     </>
   );

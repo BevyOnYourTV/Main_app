@@ -14,6 +14,14 @@
   color: CanvasText;
 }
 
+.play-button {
+  color: green;
+}
+
+.play-button[aria-disabled="true"] {
+  color: red;
+}
+
 .skip-link:not(:focus) {
   clip-path: inset(50%);
 }

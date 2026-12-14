@@ -1,10 +1,10 @@
 import { LobbyPlayerList } from '../components/LobbyPlayerList/LobbyPlayerList'
 import { RoomJoinDetails } from '../components/RoomJoinDetails/RoomJoinDetails'
 import { useOutletContext } from 'react-router'
-import type { outletContextType } from '../App.tsx'
+import type { OutletContext } from '../App.tsx'
 
 export default function LobbyPage() {
-  const { lobby, kickPlayer } = useOutletContext<outletContextType>()
+  const { lobby, actions } = useOutletContext<OutletContext>()
 
   return (
     <>
@@ -15,7 +15,7 @@ export default function LobbyPage() {
           players={lobby?.players ?? []}
           masterControllerId={lobby?.masterControllerId ?? null}
           capacity={8}
-          onKick={kickPlayer}
+          onKick={actions.kickPlayer}
         />
         <RoomJoinDetails roomCode={lobby?.roomCode ?? null} />
       </div>
