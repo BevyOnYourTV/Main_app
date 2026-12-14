@@ -4,9 +4,9 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "predev": "npm run build --workspace @platform/test-game",
+    "predev": "npm run build --workspace @platform/test-game --workspace @platform/racer-game",
     "dev": "vite",
-    "prebuild": "npm run build --workspace @platform/test-game",
+    "prebuild": "npm run build --workspace @platform/test-game --workspace @platform/racer-game",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview"

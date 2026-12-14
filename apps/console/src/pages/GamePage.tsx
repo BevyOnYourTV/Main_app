@@ -1,19 +1,17 @@
 import { createWindowTransport, screenOutboundSchema, type ScreenInbound } from '@platform/sdk'
-import { useEffect, useEffectEvent, useRef } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { useOutletContext } from 'react-router'
 import type { OutletContext } from '../App'
 
-const iframeUrl = '/games/test-game/index.html'
-
 type GameFrameProps = Pick<OutletContext, 'actions' | 'subscribeToPlayerActions'> & {
   players: NonNullable<OutletContext['lobby']>['players']
+  gameSrc: string
 }
 
-function GameFrame({ actions, players, subscribeToPlayerActions }: GameFrameProps) {
+function GameFrame({ actions, players, gameSrc, subscribeToPlayerActions }: GameFrameProps) {
   const iframe = useRef<HTMLIFrameElement>(null)
   const sendToGame = useRef<((message: ScreenInbound) => void) | null>(null)
 
-  // Read the latest roster and actions without reopening the game when the lobby updates.
   const sendInitialPlayers = useEffectEvent(() => {
     sendToGame.current?.({ type: 'players', players })
   })
@@ -24,11 +22,9 @@ function GameFrame({ actions, players, subscribeToPlayerActions }: GameFrameProp
     const target = frame?.contentWindow
     if (!frame || !target) return
 
-    // The test game calls createScreenSdk with its end of this window transport.
-    // The sandbox gives it an opaque origin, so use '*' for delivery. The SDK
-    // transport accepts incoming messages only from this iframe's window.
     const transport = createWindowTransport({ host: window, target, targetOrigin: '*' })
-    const stopGameMessages = transport.onMessage((rawMessage) => {
+
+    transport.onMessage((rawMessage) => {
       const parsed = screenOutboundSchema.safeParse(rawMessage)
       if (!parsed.success) return
 
@@ -43,28 +39,56 @@ function GameFrame({ actions, players, subscribeToPlayerActions }: GameFrameProp
       if (sendToGame.current) forwardGameMessage(parsed.data)
     })
 
-    const stopPlayerActions = subscribeToPlayerActions(({ playerId, action }) => {
-      // Convert the server event into the SDK message that triggers sdk.onAction in the game.
+    const unsubscribeTPA = subscribeToPlayerActions(({ playerId, action }) => {
+      // Translation from server payload to sdk payload
       sendToGame.current?.({ type: 'action', playerId, action })
     })
 
-    // Install both listeners before loading the game so its first 'ready' message is caught.
-    frame.src = iframeUrl
+    frame.src = gameSrc
 
     return () => {
       sendToGame.current = null
-      stopPlayerActions()
-      stopGameMessages()
+      unsubscribeTPA()
       transport.close()
     }
-  }, [subscribeToPlayerActions])
+  }, [gameSrc, subscribeToPlayerActions])
+
+  return <iframe ref={iframe} title="Active game" sandbox="allow-scripts" className="game-frame" />
+}
+
+function GameFileCheck(props: GameFrameProps) {
+  const { gameSrc } = props
+  const [available, setAvailable] = useState<boolean | null>(null)
 
   useEffect(() => {
-    // Keep sdk.getPlayers() in sync when the server updates the lobby roster.
-    sendToGame.current?.({ type: 'players', players })
-  }, [players])
+    const request = new AbortController()
 
-  return <iframe ref={iframe} title="Tally Race" sandbox="allow-scripts" className="game-frame" />
+    async function checkGameFile() {
+      let exists = false
+      try {
+        const response = await fetch(gameSrc, {
+          method: 'HEAD',
+          // Skip Vite's fallback to the console HTML for missing files.
+          headers: { Accept: 'application/octet-stream' },
+          cache: 'no-store',
+          signal: request.signal,
+        })
+        exists = response.ok && response.headers.get('content-type')?.split(';')[0] === 'text/html'
+      } catch(error) {
+        console.log(`the request to fetch: ${gameSrc} failed. The error:`, error)
+      }
+
+      if (!request.signal.aborted) setAvailable(exists)
+    }
+
+    checkGameFile()
+    return () => request.abort()
+  }, [gameSrc])
+
+  if (available === null) return <h1>Checking game availability…</h1>
+  if (!available) return <h1>This game is unavailable on the console</h1>
+
+  return <GameFrame {...props} />
 }
 
 export default function GamePage() {
@@ -74,15 +98,18 @@ export default function GamePage() {
     return <h1>Waiting for a game to be selected</h1>
   }
 
-  if (lobby.gameId !== 'test-game') {
+  if (!lobby.gameId) {
     return <h1>This game is unavailable on the console</h1>
   }
 
+  const gameSrc = `/games/${encodeURIComponent(lobby.gameId)}/index.html`
+
   return (
-    <GameFrame
-      key={lobby.roomCode}
+    <GameFileCheck
+      key={`${lobby.roomCode}:${gameSrc}`}
       players={lobby.players}
       actions={actions}
+      gameSrc={gameSrc}
       subscribeToPlayerActions={subscribeToPlayerActions}
     />
   )
