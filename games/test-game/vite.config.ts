@@ -15,7 +15,8 @@ export default defineConfig({
       formats: ['iife'],
       name: 'testGame',
     },
-    outDir: resolve(import.meta.dirname, 'dist'),
+    // The console serves this directory at /games/test-game/ in dev and production.
+    outDir: resolve(import.meta.dirname, '../../apps/console/public/games/test-game'),
   },
   define: {
     'process.env.NODE_ENV': JSON.stringify('production'),

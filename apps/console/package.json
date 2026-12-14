@@ -4,12 +4,15 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
+    "predev": "npm run build --workspace @platform/test-game",
     "dev": "vite",
+    "prebuild": "npm run build --workspace @platform/test-game",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview"
   },
   "dependencies": {
+    "@platform/sdk": "*",
     "@platform/spatial-navigation": "1.0.0",
     "@platform/server-connector": "1.0.0",
     "@tailwindcss/vite": "^4.3.5",

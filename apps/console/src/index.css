@@ -1,5 +1,9 @@
 @import "tailwindcss";
 
+:root {
+  background-color: bisque;
+}
+
 .skip-link {
   position: absolute;
   inset-block-start: 0.5rem;
@@ -8,6 +12,14 @@
   padding: 0.75rem;
   background: Canvas;
   color: CanvasText;
+}
+
+.play-button {
+  color: green;
+}
+
+.play-button[aria-disabled="true"] {
+  color: red;
 }
 
 .skip-link:not(:focus) {
@@ -61,6 +73,42 @@
   align-content: center;
   min-block-size: 50vh;
   text-align: center;
+}
+
+.games-library-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+  gap: 0.75rem;
+}
+
+.games-library-card {
+  display: grid;
+  align-content: start;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border: 1px solid currentColor;
+  overflow-wrap: anywhere;
+}
+
+.games-library-card h2 {
+  font-weight: bold;
+}
+
+.games-library-splash {
+  inline-size: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
+}
+
+.player-readiness-list {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.player-readiness-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.5rem;
 }
 
 .lobby-layout {
@@ -130,6 +178,13 @@
   padding: 12%;
   box-sizing: border-box;
   background: white;
+}
+
+.game-frame {
+  display: block;
+  width: 100%;
+  min-height: 60vh;
+  border: 0;
 }
 
 @media (max-width: 48rem) {

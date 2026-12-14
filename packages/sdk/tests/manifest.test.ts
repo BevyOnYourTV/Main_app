@@ -4,6 +4,7 @@ import { loadCatalogue, parseGameManifest } from '../src'
 const validManifest = {
   id: 'test-game',
   name: 'Test Game',
+  description: 'A game for testing the SDK.',
   version: '1.0.0',
   entry: 'index.html',
   minPlayers: 1,
@@ -17,6 +18,19 @@ const validManifest = {
 describe('parseGameManifest', () => {
   it('accepts a valid manifest', () => {
     expect(parseGameManifest(validManifest)).toEqual(validManifest)
+  })
+
+  it('accepts an optional splash image inside the game package', () => {
+    const manifest = { ...validManifest, splashImage: 'images/splash.webp' }
+    expect(parseGameManifest(manifest)).toEqual(manifest)
+  })
+
+  it('rejects a blank description', () => {
+    expect(() => parseGameManifest({ ...validManifest, description: ' ' })).toThrow()
+  })
+
+  it('rejects a splash image outside the game package', () => {
+    expect(() => parseGameManifest({ ...validManifest, splashImage: '../splash.webp' })).toThrow()
   })
 
   it('rejects more players than a room can hold', () => {
