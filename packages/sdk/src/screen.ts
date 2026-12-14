@@ -2,12 +2,14 @@ import { createEmitter } from './emitter.ts'
 import {
   controllerLayoutSchema,
   screenInboundSchema,
+  vibrationPatternSchema,
   type ControllerAction,
   type ControllerLayout,
   type Player,
   type PrivateData,
   type ScreenInbound,
   type ScreenOutbound,
+  type VibrationPattern,
 } from './protocol.ts'
 import type { Transport, Unsubscribe } from './transport.ts'
 
@@ -45,6 +47,8 @@ export type ScreenSdk = {
   setTurn: (playerId: string | null) => void
   start: () => void
   unlockAchievement: (playerId: string, achievementId: string) => void
+  /** Vibrates a player's phone; phones that cannot vibrate ignore it. */
+  vibrate: (playerId: string, pattern: VibrationPattern) => void
 }
 
 const targetIds = (target: ControllerTarget): readonly string[] =>
@@ -139,5 +143,11 @@ export function createScreenSdk(
     start: () => lifecycle('start'),
     unlockAchievement: (playerId, achievementId) =>
       send({ type: 'achievement', playerId, achievementId }),
+    vibrate: (playerId, pattern) =>
+      send({
+        type: 'vibrate',
+        playerId,
+        pattern: vibrationPatternSchema.parse(pattern),
+      }),
   }
 }

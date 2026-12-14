@@ -45,6 +45,11 @@ export const gameManifestSchema = z
     message: 'minPlayers must not exceed maxPlayers',
     path: ['minPlayers'],
   })
+  .refine(
+    ({ controllerComponents, permissions }) =>
+      !controllerComponents.includes('motion') || permissions.includes('motion'),
+    { message: 'the motion component needs the motion permission', path: ['permissions'] },
+  )
 
 export type GameManifest = z.infer<typeof gameManifestSchema>
 export type GamePermission = (typeof GAME_PERMISSIONS)[number]

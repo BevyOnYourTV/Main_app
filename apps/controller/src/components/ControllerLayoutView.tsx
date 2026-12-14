@@ -6,6 +6,7 @@ import type {
 import { ControllerButton } from './ControllerButton'
 import { ControllerChoice } from './ControllerChoice'
 import { ControllerDpad } from './ControllerDpad'
+import { ControllerMotion } from './ControllerMotion'
 
 type ControllerLayoutViewProps = {
   layout: ControllerLayout
@@ -34,6 +35,13 @@ export function ControllerLayoutView({
             onChange={(direction) =>
               onAction(component.id, { kind: 'dpad', direction })
             }
+          />
+        )
+      case 'motion':
+        return (
+          <ControllerMotion
+            label={component.label}
+            onChange={(tilt) => onAction(component.id, { kind: 'motion', ...tilt })}
           />
         )
       case 'choice':
