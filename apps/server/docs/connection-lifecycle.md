@@ -223,6 +223,7 @@ Turns and achievements are private too:
 |---|---|
 | `turn` with `playerId`, or `null` for nobody | Stores the turn in the room and sends each controller `game:turn` with only `isYourTurn`. A controller that joins or reconnects gets it too. A turn given to an unknown player is ignored and logged. |
 | `achievement` with `playerId` and `achievementId` | Sends `game:achievement` to that player's socket only. |
+| `vibrate` with `playerId` and `pattern` | Sends `game:vibrate` to that player's socket only. |
 
 Lifecycle screen messages have these server effects:
 

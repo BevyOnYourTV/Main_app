@@ -110,3 +110,14 @@ describe('loadCatalogue', () => {
     ])
   })
 })
+
+describe('parseGameManifest motion', () => {
+  it('requires the motion permission for the motion component', () => {
+    expect(() =>
+      parseGameManifest({ ...validManifest, controllerComponents: ['motion'], permissions: [] }),
+    ).toThrow('the motion component needs the motion permission')
+    expect(() =>
+      parseGameManifest({ ...validManifest, controllerComponents: ['motion'], permissions: ['motion'] }),
+    ).not.toThrow()
+  })
+})
