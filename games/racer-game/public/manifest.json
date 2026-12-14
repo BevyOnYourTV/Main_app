@@ -1,0 +1,12 @@
+{
+  "id": "racer-game",
+  "name": "Belt Run",
+  "description": "Steer through the same asteroid belt in a split-screen duel. Last ship flying wins.",
+  "version": "1.0.0",
+  "entry": "index.html",
+  "minPlayers": 2,
+  "maxPlayers": 2,
+  "duration": { "min": 1, "max": 1 },
+  "controllerComponents": ["button"],
+  "accessibility": ["no-audio-required", "color-blind-safe"]
+}
