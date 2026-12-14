@@ -1,10 +1,18 @@
 export { createControllerSdk, type ControllerSdk } from './controller.ts'
 export { createEmitter, type Emitter } from './emitter.ts'
 export {
+  ACCESSIBILITY_FEATURES,
+  GAME_PERMISSIONS,
   gameManifestSchema,
+  loadCatalogue,
+  MAX_GAME_DURATION_MINUTES,
   MAX_PLAYERS_PER_ROOM,
   parseGameManifest,
+  type AccessibilityFeature,
+  type Catalogue,
   type GameManifest,
+  type GamePermission,
+  type RejectedGame,
 } from './manifest.ts'
 export * from './protocol.ts'
 export {
