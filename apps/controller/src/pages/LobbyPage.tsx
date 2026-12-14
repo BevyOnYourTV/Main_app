@@ -6,27 +6,13 @@ import DebugConsole from '../debug/DebugConsole.tsx'
 
 
 export default function LobbyPage() {
-  const { connector, layout } = useOutletContext<OutletContext>();
-
-  const controllerLayout: ControllerLayout = {
-    components: [
-      {
-        id: 'dpad1',
-        kind: 'dpad',
-        label: 'D-Pad 1',
-      },
-      {
-        id: 'confirmButton',
-        kind: 'button',
-        label: 'confirm',
-      },
-    ],
-  }
+  const { connector, layout, roomStatus } = useOutletContext<OutletContext>();
+  const emptyLayout: ControllerLayout = {components: []}
 
   function handleAction (componentId : string, value : ActionValue) {
     console.log('Action from component', componentId, 'with value', value);
 
-    if (!layout) {
+    if (roomStatus !== "playing") {
       if (value.kind === 'dpad' && value.direction) {
         if (value.direction === "none") { return }
         connector.current?.sendEvent('controller:command', { command: value.direction });
@@ -44,7 +30,7 @@ export default function LobbyPage() {
   return (
     <>
       <ControllerLayoutView
-        layout={layout ?? controllerLayout}
+        layout={layout ?? emptyLayout}
         onAction= { handleAction }
       />
       {import.meta.env.DEV && <DebugConsole />}
