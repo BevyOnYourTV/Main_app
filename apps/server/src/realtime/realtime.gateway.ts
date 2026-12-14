@@ -371,9 +371,13 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
     const playerId = socket.data.playerId;
     if (!room || !playerId || room.status !== 'playing') return this.sendError(socket, 'error', 'CONFLICT', 'No active game session');
     const action = parsed.payload.action;
-    const validation = validateAction(room.playerLayouts.get(playerId) ?? room.layout ?? null, action);
+    const activeLayout = room.playerLayouts.get(playerId) ?? room.layout ?? null;
+    const validation = validateAction(activeLayout, action);
     if (!validation.ok) {
-      this.logger.warn(`${this.roleLogPrefix(socket)}Rejected controller action room=${room.code} player=${playerId} reason=${validation.reason}`);
+      const activeComponentIds = activeLayout?.components.map(({ id }) => id) ?? [];
+      this.logger.warn(
+        `${this.roleLogPrefix(socket)}Rejected controller action room=${room.code} player=${playerId} reason=${validation.reason} componentId=${JSON.stringify(action.componentId)} activeComponentIds=${JSON.stringify(activeComponentIds)}`,
+      );
       return this.sendError(socket, 'error', 'INVALID_PAYLOAD', `Action rejected: ${validation.reason}`);
     }
     const host = this.server.sockets.get(room.hostSocketId);
@@ -423,8 +427,12 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
       case 'pong':
         return;
       case 'set-controller': {
-        if (message.playerId) room.playerLayouts.set(message.playerId, message.layout);
-        else room.layout = message.layout;
+        if (message.playerId) {
+          room.playerLayouts.set(message.playerId, message.layout);
+        } else {
+          room.layout = message.layout;
+          room.playerLayouts.clear();
+        }
         const targets = message.playerId
           ? [room.players.get(message.playerId)].filter((player): player is RoomPlayer => Boolean(player))
           : [...room.players.values()];
@@ -435,7 +443,10 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
             ...(message.playerId ? { playerId: message.playerId } : {}),
           }));
         }
-        this.logger.debug(`${this.roleLogPrefix(sender)}Controller layout updated room=${room.code} target=${message.playerId ?? 'all'} recipients=${targets.length}`);
+        const componentIds = message.layout.components.map(({ id }) => id);
+        this.logger.debug(
+          `${this.roleLogPrefix(sender)}Controller layout updated room=${room.code} target=${message.playerId ?? 'all'} recipients=${targets.length} componentIds=${JSON.stringify(componentIds)}`,
+        );
         return;
       }
       case 'private': {

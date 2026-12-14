@@ -178,7 +178,7 @@ host.emit('game:message', envelope({
 }))
 ```
 
-Every controller receives `game:layout`. To assign a layout to only one controller, include that player's id as `playerId` in the `set-controller` message. The server stores that layout for action validation.
+A `set-controller` message without a `playerId` replaces the room's layout and clears prior player-specific layouts. Every controller receives the new layout through `game:layout`, and the server uses it to validate input. To assign a layout to one controller, include that player's ID as `playerId`. That layout applies to the player until another targeted update for that player or a room-wide update.
 
 ## 5. Controllers send actions
 
