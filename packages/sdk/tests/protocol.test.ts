@@ -6,6 +6,9 @@ import {
   controllerLayoutSchema,
   MAX_STROKE_POINTS,
   MAX_TEXT_LENGTH,
+  MAX_VIBRATION_STEP_MS,
+  MAX_VIBRATION_STEPS,
+  vibrationPatternSchema,
 } from '../src'
 
 const allComponents = [
@@ -24,10 +27,11 @@ const allComponents = [
     ],
   },
   { kind: 'drawing', id: 'sketch', label: 'Sketch' },
+  { kind: 'motion', id: 'tilt', label: 'Tilt' },
 ]
 
 describe('controllerLayoutSchema', () => {
-  it('accepts all seven components with accessibility metadata', () => {
+  it('accepts every component with accessibility metadata', () => {
     const layout = { version: 1, components: allComponents }
 
     expect(controllerLayoutSchema.parse(layout)).toEqual(layout)
@@ -58,6 +62,7 @@ describe('actionValueSchema', () => {
     { kind: 'touchpad', phase: 'move', x: 0.5, y: 0 },
     { kind: 'text', text: 'hello' },
     { kind: 'drawing', points: [[0, 0], [1, 1]] },
+    { kind: 'motion', x: 0.25, y: -1 },
   ])('accepts a valid $kind value', (value) => {
     expect(actionValueSchema.safeParse(value).success).toBe(true)
   })
@@ -67,6 +72,7 @@ describe('actionValueSchema', () => {
     ['a touch outside the area', { kind: 'touchpad', phase: 'start', x: -0.1, y: 0 }],
     ['an unknown touch phase', { kind: 'touchpad', phase: 'hold', x: 0, y: 0 }],
     ['text over the platform limit', { kind: 'text', text: 'a'.repeat(MAX_TEXT_LENGTH + 1) }],
+    ['a tilt beyond its range', { kind: 'motion', x: 0, y: -1.2 }],
     ['an empty stroke', { kind: 'drawing', points: [] }],
     [
       'a stroke with too many points',
@@ -82,5 +88,20 @@ describe('CONTROLLER_COMPONENT_KINDS', () => {
     const schemaKinds = controllerComponentSchema.options.map((option) => option.shape.kind.value)
 
     expect([...CONTROLLER_COMPONENT_KINDS].sort()).toEqual([...schemaKinds].sort())
+  })
+})
+
+describe('vibrationPatternSchema', () => {
+  it('accepts alternating vibrations and pauses', () => {
+    expect(vibrationPatternSchema.safeParse([200, 100, 200]).success).toBe(true)
+  })
+
+  it.each([
+    ['an empty pattern', []],
+    ['a step over the limit', [MAX_VIBRATION_STEP_MS + 1]],
+    ['too many steps', Array.from({ length: MAX_VIBRATION_STEPS + 1 }, () => 10)],
+    ['a negative step', [-1]],
+  ])('rejects %s', (_name, pattern) => {
+    expect(vibrationPatternSchema.safeParse(pattern).success).toBe(false)
   })
 })
