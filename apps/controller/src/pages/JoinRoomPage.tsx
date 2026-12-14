@@ -1,7 +1,7 @@
 import { useSearchParams } from 'react-router';
 import { useEffect, useState } from 'react';
 import { useOutletContext, useNavigate } from 'react-router'
-import type { outletContextType } from '../App.tsx'
+import type { OutletContext } from '../App.tsx'
 import DebugConsole from '../debug/DebugConsole.tsx'
 
 const digits = ['1', '2', '3', '4', '5', '6', '7', '8', '9'];
@@ -14,7 +14,7 @@ export default function JoinRoomPage() {
     return /^[0-9]{1,6}$/.test(code) ? code : '';
   });
   const [nickname, setNickname] = useState('');
-  const { connector, joinedRoom } : outletContextType = useOutletContext()
+  const { connector, joinedRoom } : OutletContext = useOutletContext()
   const canJoin = roomCode.length === roomCodeLength;
   const navigate = useNavigate();
 

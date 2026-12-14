@@ -1,4 +1,4 @@
-import type { ControllerAction, Player } from '@platform/sdk';
+import type { ControllerAction, Player, ControllerLayout } from '@platform/sdk';
 
 export type ServerEventPayloads = {
   'screen:command': {
@@ -20,4 +20,5 @@ export type ServerEventPayloads = {
   };
   'player:joined': { player: Player };
   'player:left': { playerId: string };
+  'game:layout': { layout: ControllerLayout, playerId?: string };
 };

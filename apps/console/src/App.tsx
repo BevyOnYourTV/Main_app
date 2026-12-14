@@ -7,6 +7,22 @@ import { gameLibrary } from './handlers/gameLibraryHandler';
 import { subscribeToLobbyEvents, type LobbyState } from './handlers/lobbyHandler';
 import { handleNavigation } from './handlers/navigationHandler';
 import { type ConsoleActions, createConsoleActions } from './handlers/consoleActions';
+import type { ControllerLayout } from '@platform/sdk';
+
+const masterControllerLayout : ControllerLayout = {
+    components: [
+      {
+        id: 'dpad1',
+        kind: 'dpad',
+        label: 'D-Pad 1',
+      },
+      {
+        id: 'confirmButton',
+        kind: 'button',
+        label: 'confirm',
+      },
+    ],
+  }
 
 export type OutletContext = {
   games: typeof gameLibrary
@@ -49,6 +65,17 @@ export default function App() {
       connection.closeConnection();
     }
   }, [])
+
+  useEffect(()=> {
+    const connection = connector.current
+    if (!connection) { return }
+
+    if (lobby?.status === "waiting" || lobby?.status === "finished") {
+      console.log("sending master controller layout");
+      connection.sendEvent("game:message", { type: 'set-controller', layout: masterControllerLayout, playerId: lobby.masterControllerId })
+    }
+
+  }, [lobby, connector])
 
   const actions = createConsoleActions((event, payload) => {
     connector.current?.sendEvent(event, payload)
