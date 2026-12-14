@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseGameManifest } from '../src'
+import { loadCatalogue, parseGameManifest } from '../src'
 
 const validManifest = {
   id: 'test-game',
@@ -8,7 +8,9 @@ const validManifest = {
   entry: 'index.html',
   minPlayers: 1,
   maxPlayers: 8,
+  duration: { min: 2, max: 5 },
   controllerComponents: ['button'],
+  permissions: ['vibration'],
   accessibility: ['screen-reader'],
 }
 
@@ -50,5 +52,61 @@ describe('parseGameManifest components', () => {
     expect(() =>
       parseGameManifest({ ...validManifest, controllerComponents: ['joystick', 'touchpad', 'text', 'drawing'] }),
     ).not.toThrow()
+  })
+})
+
+describe('parseGameManifest fields', () => {
+  it('defaults permissions to none', () => {
+    const withoutPermissions: Record<string, unknown> = { ...validManifest }
+    delete withoutPermissions.permissions
+    expect(parseGameManifest(withoutPermissions).permissions).toEqual([])
+  })
+
+  it('rejects a duration minimum above the maximum', () => {
+    expect(() =>
+      parseGameManifest({ ...validManifest, duration: { min: 10, max: 5 } }),
+    ).toThrow('duration.min must not exceed duration.max')
+  })
+
+  it('rejects an unknown permission', () => {
+    expect(() =>
+      parseGameManifest({ ...validManifest, permissions: ['camera'] }),
+    ).toThrow()
+  })
+
+  it('rejects an unknown accessibility claim', () => {
+    expect(() =>
+      parseGameManifest({ ...validManifest, accessibility: ['accessible'] }),
+    ).toThrow()
+  })
+
+  it.each(['/index.html', '../index.html', 'https://example.com/game.html'])(
+    'rejects the entry %s outside the package',
+    (entry) => {
+      expect(() => parseGameManifest({ ...validManifest, entry })).toThrow()
+    },
+  )
+})
+
+describe('loadCatalogue', () => {
+  it('keeps valid games and rejects the others with a reason', () => {
+    const catalogue = loadCatalogue([
+      validManifest,
+      { ...validManifest, id: 'broken', maxPlayers: 9 },
+      'not a manifest',
+    ])
+    expect(catalogue.games.map((game) => game.id)).toEqual(['test-game'])
+    expect(catalogue.rejected).toEqual([
+      { index: 1, id: 'broken', reason: expect.stringContaining('maxPlayers:') },
+      { index: 2, id: undefined, reason: expect.stringContaining('manifest:') },
+    ])
+  })
+
+  it('rejects a second game with the same id', () => {
+    const catalogue = loadCatalogue([validManifest, validManifest])
+    expect(catalogue.games).toHaveLength(1)
+    expect(catalogue.rejected).toEqual([
+      { index: 1, id: 'test-game', reason: 'id: duplicate game id "test-game"' },
+    ])
   })
 })

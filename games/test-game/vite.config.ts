@@ -15,7 +15,7 @@ export default defineConfig({
       formats: ['iife'],
       name: 'testGame',
     },
-    outDir: resolve(import.meta.dirname, '../../apps/web/public/games/test-game'),
+    outDir: resolve(import.meta.dirname, 'dist'),
   },
   define: {
     'process.env.NODE_ENV': JSON.stringify('production'),
