@@ -16,6 +16,7 @@ export default function LobbyPage() {
           masterControllerId={lobby?.masterControllerId ?? null}
           capacity={8}
           onKick={actions.kickPlayer}
+          onPromote={actions.promotePlayer}
         />
         <RoomJoinDetails roomCode={lobby?.roomCode ?? null} />
       </div>

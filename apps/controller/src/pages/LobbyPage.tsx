@@ -1,13 +1,12 @@
 import { ControllerLayoutView } from '../components/ControllerLayoutView'
 import { useOutletContext } from 'react-router'
 import type { OutletContext } from '../App'
-import type { ActionValue, ControllerLayout, ControllerOutbound } from '@platform/sdk'
+import type { ActionValue, ControllerOutbound } from '@platform/sdk'
 import DebugConsole from '../debug/DebugConsole.tsx'
 
 
 export default function LobbyPage() {
   const { connector, layout, roomStatus } = useOutletContext<OutletContext>();
-  const emptyLayout: ControllerLayout = {components: []}
 
   function handleAction (componentId : string, value : ActionValue) {
     console.log('Action from component', componentId, 'with value', value);
@@ -29,10 +28,11 @@ export default function LobbyPage() {
 
   return (
     <>
-      <ControllerLayoutView
-        layout={layout ?? emptyLayout}
-        onAction= { handleAction }
-      />
+      {layout ? (
+        <ControllerLayoutView layout={layout} onAction={handleAction} />
+      ) : (
+        <p role="status">{roomStatus === 'paused' ? 'Game paused' : 'Waiting for controls…'}</p>
+      )}
       {import.meta.env.DEV && <DebugConsole />}
     </>
   );

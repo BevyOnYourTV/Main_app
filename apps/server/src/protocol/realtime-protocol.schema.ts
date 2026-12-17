@@ -29,8 +29,7 @@ const roomCodeSchema = z
   .trim()
   .min(4)
   .max(6)
-  .regex(/^[a-zA-Z0-9]+$/, 'Room code must be alphanumeric')
-  .transform((value) => value.toUpperCase());
+  .regex(/^\d+$/, 'Room code must contain only digits');
 const playerListSchema = z.array(playerSchema).max(MAX_PLAYERS_PER_ROOM);
 
 /** All Socket.IO event payloads are versioned and timestamped uniformly. */
@@ -54,6 +53,7 @@ export const realtimeClientPayloadSchemas = {
   'session:reconnect': z.object({ sessionToken: z.string().min(10).max(256) }),
   'room:leave': z.object({}),
   'room:kick': z.object({ playerId: idSchema }),
+  'room:promote': z.object({ playerId: idSchema }),
   'game:start': z.object({ gameId: idSchema }),
   'game:input': controllerOutboundSchema,
   'game:message': screenOutboundSchema,
@@ -131,6 +131,7 @@ export const realtimeClientSchemas = {
   'session:reconnect': createEnvelopeSchema(realtimeClientPayloadSchemas['session:reconnect']),
   'room:leave': createEnvelopeSchema(realtimeClientPayloadSchemas['room:leave']),
   'room:kick': createEnvelopeSchema(realtimeClientPayloadSchemas['room:kick']),
+  'room:promote': createEnvelopeSchema(realtimeClientPayloadSchemas['room:promote']),
   'game:start': createEnvelopeSchema(realtimeClientPayloadSchemas['game:start']),
   'game:input': createEnvelopeSchema(realtimeClientPayloadSchemas['game:input']),
   'game:message': createEnvelopeSchema(realtimeClientPayloadSchemas['game:message']),

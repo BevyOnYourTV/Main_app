@@ -15,6 +15,8 @@ type Envelope<T> = { v: 0.2; timestamp: number; payload: T }
 
 Clients receive `masterControllerId` in `room:joined` and `room:state`. Use it to identify which phone should display management controls.
 
+The screen host and current master controller can send `room:promote { playerId }` to transfer control to a connected player in the same room. The server broadcasts the new `masterControllerId` in `room:state`. The previous master stays in the room as a regular player. The screen host keeps its own permissions.
+
 ## Screen host (`role: console`)
 
 The screen host creates the room with `room:create`, displays the room code, runs the selected game, and renders the shared screen. It can:

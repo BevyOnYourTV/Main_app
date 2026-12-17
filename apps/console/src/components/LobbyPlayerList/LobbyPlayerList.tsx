@@ -5,9 +5,10 @@ type LobbyPlayerListProps = {
   masterControllerId: string | null
   capacity: number
   onKick: (playerId: string) => void
+  onPromote: (playerId: string) => void
 }
 
-export function LobbyPlayerList({ players, masterControllerId, capacity, onKick }: LobbyPlayerListProps) {
+export function LobbyPlayerList({ players, masterControllerId, capacity, onKick, onPromote }: LobbyPlayerListProps) {
   const emptySlots = Math.max(0, capacity - players.length)
   return (
     <ul className="lobby-players" role="list" aria-label="Player slots" data-snav="container">
@@ -25,8 +26,9 @@ export function LobbyPlayerList({ players, masterControllerId, capacity, onKick 
             </button>
             <button
               type="button"
-              aria-label={`Promote ${player.name} (unavailable)`}
-              disabled
+              aria-label={`Promote ${player.name} to master controller`}
+              disabled={player.id === masterControllerId}
+              onClick={() => onPromote(player.id)}
             >
               Promote
             </button>

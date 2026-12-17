@@ -25,7 +25,7 @@ describe('[B01] Versioned Real-Time Protocol Validation', () => {
       const badVersionMessage = {
         v: PROTOCOL_VERSION + 1,
         timestamp: Date.now(),
-        payload: { roomCode: 'ABCD', nickname: 'PlayerOne' },
+        payload: { roomCode: '1234', nickname: 'PlayerOne' },
       };
 
       try {
@@ -41,13 +41,13 @@ describe('[B01] Versioned Real-Time Protocol Validation', () => {
     it('should reject missing or invalid timestamps', () => {
       const missingTimestamp = {
         v: PROTOCOL_VERSION,
-        payload: { roomCode: 'ABCD', nickname: 'PlayerOne' },
+        payload: { roomCode: '1234', nickname: 'PlayerOne' },
       };
 
       const negativeTimestamp = {
         v: PROTOCOL_VERSION,
         timestamp: -100,
-        payload: { roomCode: 'ABCD', nickname: 'PlayerOne' },
+        payload: { roomCode: '1234', nickname: 'PlayerOne' },
       };
 
       expect(() => joinPipe.transform(missingTimestamp)).toThrow(WsException);
@@ -78,18 +78,18 @@ describe('[B01] Versioned Real-Time Protocol Validation', () => {
         v: PROTOCOL_VERSION,
         timestamp: Date.now(),
         payload: {
-          roomCode: ' abcd ',
+          roomCode: ' 1234 ',
           nickname: '  PlayerOne  ',
         },
       };
 
       const result = joinPipe.transform(validMessage);
       expect(result.v).toBe(PROTOCOL_VERSION);
-      expect(result.payload.roomCode).toBe('ABCD');
+      expect(result.payload.roomCode).toBe('1234');
       expect(result.payload.nickname).toBe('PlayerOne');
     });
 
-    it('should reject invalid room:join fields (short code, non-alphanumeric, empty nickname)', () => {
+    it('should reject invalid room:join fields (short code, non-numeric code, empty nickname)', () => {
       expect(() =>
         joinPipe.transform({
           v: PROTOCOL_VERSION,
@@ -102,7 +102,7 @@ describe('[B01] Versioned Real-Time Protocol Validation', () => {
         joinPipe.transform({
           v: PROTOCOL_VERSION,
           timestamp: Date.now(),
-          payload: { roomCode: 'AB$%', nickname: 'PlayerOne' },
+          payload: { roomCode: '12AB', nickname: 'PlayerOne' },
         }),
       ).toThrow(WsException);
 
@@ -110,7 +110,7 @@ describe('[B01] Versioned Real-Time Protocol Validation', () => {
         joinPipe.transform({
           v: PROTOCOL_VERSION,
           timestamp: Date.now(),
-          payload: { roomCode: 'ABCD', nickname: '   ' },
+          payload: { roomCode: '1234', nickname: '   ' },
         }),
       ).toThrow(WsException);
     });
@@ -201,7 +201,7 @@ describe('[B01] Versioned Real-Time Protocol Validation', () => {
     it('validates handshake, room lifecycle, controller input, and game messages', () => {
       expect(parseRealtimeClientMessage('session:hello', envelope({ role: 'controller' })).success).toBe(true);
       expect(parseRealtimeClientMessage('room:create', envelope({})).success).toBe(true);
-      expect(parseRealtimeClientMessage('room:join', envelope({ roomCode: 'abcd', nickname: 'Guest' })).success).toBe(true);
+      expect(parseRealtimeClientMessage('room:join', envelope({ roomCode: '1234', nickname: 'Guest' })).success).toBe(true);
       expect(parseRealtimeClientMessage('session:reconnect', envelope({ sessionToken: 'session-token-1234' })).success).toBe(true);
       expect(parseRealtimeClientMessage('game:input', envelope({
         type: 'action', action: { componentId: 'a', value: { kind: 'button', pressed: true } },
@@ -210,10 +210,18 @@ describe('[B01] Versioned Real-Time Protocol Validation', () => {
       expect(parseRealtimeClientMessage('ping', envelope({ id: 1 })).success).toBe(true);
     });
 
+    it('requires a valid promotion target in a versioned envelope', () => {
+      expect(parseRealtimeClientMessage('room:promote', envelope({ playerId: 'p2' })).success).toBe(true);
+      for (const payload of [{}, { playerId: '' }, { playerId: 42 }, { playerId: 'x'.repeat(65) }]) {
+        expect(parseRealtimeClientMessage('room:promote', envelope(payload)).success).toBe(false);
+      }
+      expect(parseRealtimeClientMessage('room:promote', { ...envelope({ playerId: 'p2' }), v: 99 }).success).toBe(false);
+    });
+
     it('validates lobby, player, layout, private, score, error, and pong server messages', () => {
       const player = { id: 'p1', name: 'Guest' };
       expect(parseRealtimeServerMessage('room:state', envelope({
-        roomCode: 'ABCD', hostId: 'p1', masterControllerId: 'p1', players: [player], status: 'waiting',
+        roomCode: '1234', hostId: 'p1', masterControllerId: 'p1', players: [player], status: 'waiting',
       })).success).toBe(true);
       expect(parseRealtimeServerMessage('player:joined', envelope({ player })).success).toBe(true);
       expect(parseRealtimeServerMessage('game:layout', envelope({

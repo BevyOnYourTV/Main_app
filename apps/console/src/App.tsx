@@ -68,9 +68,9 @@ export default function App() {
 
   useEffect(()=> {
     const connection = connector.current
-    if (!connection) { return }
+    if (!connection || !lobby?.masterControllerId) { return }
 
-    if (lobby?.status === "waiting" || lobby?.status === "finished") {
+    if (lobby.status === "waiting" || lobby.status === "finished") {
       console.log("sending master controller layout");
       connection.sendEvent("game:message", { type: 'set-controller', layout: masterControllerLayout, playerId: lobby.masterControllerId })
     }

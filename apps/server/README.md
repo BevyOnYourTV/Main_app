@@ -46,6 +46,7 @@ ENABLE_REALTIME_TESTER=true npm run start:dev --workspace server
 Then open `http://localhost:3000/dev/realtime-tester`. It simulates a console and controllers and provides buttons for room creation/join, menu commands, game start, pause/resume/stop, player removal, controller layout, input, ping and session reconnection. The route is not registered unless the environment variable is enabled.
 
 See [the full connection lifecycle guide](./docs/connection-lifecycle.md) for the host and one/two-controller event sequence, payloads, game messaging, and reconnection flow.
+See the [frontend realtime protocol reference](./docs/frontend-protocol.md) for the payload shapes, validation rules, event recipients, and game SDK message types.
 
 ## Connect a console
 
@@ -99,6 +100,7 @@ socket.emit('game:input', {
 | Client → server | `session:hello` | Declare this connection's `console` or `controller` role; send before other events. This is a role handshake, not account authentication. |
 | Server → client | `session:ready` | Confirms the assigned role and returns a resumable session token. |
 | Client → server | `room:create`, `room:join`, `room:leave`, `room:kick` | Create and manage the in-memory lobby. The screen host and current master controller may kick players. |
+| Client → server | `room:promote` | The screen host or current master controller transfers menu control to a connected player. The room receives the new `masterControllerId` in `room:state`. |
 | Server → clients | `room:created`, `room:joined`, `room:state`, `player:joined`, `player:left`, `host:changed` | Lobby snapshots and changes. |
 | Client → server | `game:start` | Screen host or master controller starts a game by id. |
 | Master controller → server | `controller:game-control` | Pause, resume, or stop the active game. The server broadcasts the existing lifecycle events and room state. |

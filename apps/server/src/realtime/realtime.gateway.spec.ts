@@ -177,6 +177,103 @@ describe('RealtimeGateway', () => {
     expect(resumedEvents.some(({ event }) => event === 'game:layout')).toBe(true);
   });
 
+  describe('room:promote', () => {
+    function setupRoom() {
+      const gateway = new RealtimeGateway();
+      const host = createSocket('host');
+      const sockets = new Map([[host.socket.id, host.socket]]);
+      const broadcast = vi.fn();
+      Object.assign(gateway, { server: { sockets, to: () => ({ emit: broadcast }) } });
+      gateway.handleConnection(host.socket as never);
+      gateway.handleHello(host.socket as never, envelope({ role: 'console' }));
+      gateway.handleCreateRoom(host.socket as never, envelope({}));
+      const { roomCode, hostId } = eventData<{ payload: { roomCode: string; hostId: string } }>(
+        host.emitted, 'room:created',
+      ).payload;
+
+      function join(nickname: string) {
+        const { socket, emitted } = createSocket(nickname);
+        sockets.set(socket.id, socket);
+        gateway.handleConnection(socket as never);
+        gateway.handleHello(socket as never, envelope({ role: 'controller' }));
+        gateway.handleJoinRoom(socket as never, envelope({ roomCode, nickname }));
+        const { playerId } = eventData<{ payload: { playerId: string } }>(emitted, 'room:joined').payload;
+        return { socket, playerId };
+      }
+
+      const first = join('Alex');
+      const second = join('Sam');
+      broadcast.mockClear();
+      return { gateway, host, sockets, broadcast, first, second, hostId, roomCode };
+    }
+
+    it('transfers command authority without changing the host or removing a player', () => {
+      const { gateway, host, broadcast, first, second, hostId, roomCode } = setupRoom();
+      gateway.handlePromote(host.socket as never, envelope({ playerId: second.playerId }));
+      expect(broadcast).toHaveBeenCalledExactlyOnceWith('room:state', expect.objectContaining({
+        v: PROTOCOL_VERSION,
+        payload: {
+          roomCode, hostId, masterControllerId: second.playerId, status: 'waiting',
+          players: [{ id: first.playerId, name: 'Alex' }, { id: second.playerId, name: 'Sam' }],
+        },
+      }));
+
+      const command = envelope({ command: 'confirm' });
+      gateway.handleControllerCommand(first.socket as never, command);
+      expect(first.socket.emit).toHaveBeenLastCalledWith('error', expect.objectContaining({
+        payload: expect.objectContaining({ code: 'UNAUTHORIZED' }),
+      }));
+      gateway.handleControllerCommand(second.socket as never, command);
+      expect(host.socket.emit).toHaveBeenLastCalledWith('screen:command', expect.objectContaining({
+        payload: { controllerId: second.playerId, command: 'confirm' },
+      }));
+      gateway.handlePromote(second.socket as never, envelope({ playerId: first.playerId }));
+      expect(broadcast).toHaveBeenLastCalledWith('room:state', expect.objectContaining({
+        payload: expect.objectContaining({ masterControllerId: first.playerId }),
+      }));
+    });
+
+    it('keeps the promoted master on reconnect and re-elects on departure', () => {
+      const { gateway, host, sockets, broadcast, first, second } = setupRoom();
+      gateway.handlePromote(host.socket as never, envelope({ playerId: second.playerId }));
+      const sessionToken = second.socket.data.sessionToken;
+      gateway.handleDisconnect(second.socket as never);
+      sockets.delete(second.socket.id);
+      const { socket: resumed } = createSocket('resumed');
+      sockets.set(resumed.id, resumed);
+      gateway.handleConnection(resumed as never);
+      gateway.handleReconnect(resumed as never, envelope({ sessionToken }));
+      gateway.handleControllerCommand(resumed as never, envelope({ command: 'left' }));
+      expect(host.socket.emit).toHaveBeenLastCalledWith('screen:command', expect.objectContaining({
+        payload: { controllerId: second.playerId, command: 'left' },
+      }));
+
+      gateway.handleLeaveRoom(resumed as never, envelope({}));
+      expect(broadcast).toHaveBeenLastCalledWith('room:state', expect.objectContaining({
+        payload: expect.objectContaining({ masterControllerId: first.playerId }),
+      }));
+    });
+
+    it('rejects unauthorized, unknown and disconnected targets and ignores repeat promotions', () => {
+      const { gateway, host, broadcast, sockets, first, second } = setupRoom();
+      gateway.handlePromote(second.socket as never, envelope({ playerId: second.playerId }));
+      expect(second.socket.emit).toHaveBeenLastCalledWith('error', expect.objectContaining({
+        payload: expect.objectContaining({ code: 'UNAUTHORIZED' }),
+      }));
+      gateway.handlePromote(host.socket as never, envelope({ playerId: first.playerId }));
+      gateway.handlePromote(host.socket as never, envelope({ playerId: 'not-in-room' }));
+      expect(host.socket.emit).toHaveBeenLastCalledWith('error', expect.objectContaining({
+        payload: expect.objectContaining({ code: 'ROOM_NOT_FOUND' }),
+      }));
+      sockets.delete(second.socket.id);
+      gateway.handlePromote(first.socket as never, envelope({ playerId: second.playerId }));
+      expect(first.socket.emit).toHaveBeenLastCalledWith('error', expect.objectContaining({
+        payload: expect.objectContaining({ code: 'CONFLICT' }),
+      }));
+      expect(broadcast).not.toHaveBeenCalled();
+    });
+  });
+
   it('routes turns and achievements privately to each controller', () => {
     const gateway = new RealtimeGateway();
     const { socket: host, emitted: hostEvents } = createSocket('host');

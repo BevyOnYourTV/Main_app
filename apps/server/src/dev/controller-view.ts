@@ -3,7 +3,7 @@ export const controllerView = String.raw`
         <h2 id="controller-heading">Controller sessions</h2>
         <div class="fields">
           <label for="roomCode">Room code
-            <input id="roomCode" autocomplete="off" maxlength="6" placeholder="Code shown on the main screen">
+            <input id="roomCode" autocomplete="off" inputmode="numeric" pattern="[0-9]{4,6}" maxlength="6" placeholder="Code shown on the main screen">
           </label>
           <label for="nickname">Nickname
             <input id="nickname" autocomplete="nickname" maxlength="32" value="Player 1">
