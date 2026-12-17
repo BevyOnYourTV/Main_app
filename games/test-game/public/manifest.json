@@ -1,10 +1,12 @@
 {
   "id": "test-game",
   "name": "Tally Race",
+  "description": "Race to ten button presses using your phone as a controller.",
   "version": "1.0.0",
   "entry": "index.html",
   "minPlayers": 1,
   "maxPlayers": 8,
+  "duration": { "min": 1, "max": 3 },
   "controllerComponents": ["button"],
   "accessibility": ["screen-reader"]
 }

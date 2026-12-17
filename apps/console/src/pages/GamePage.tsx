@@ -1,0 +1,116 @@
+import { createWindowTransport, screenOutboundSchema, type ScreenInbound } from '@platform/sdk'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { useOutletContext } from 'react-router'
+import type { OutletContext } from '../App'
+
+type GameFrameProps = Pick<OutletContext, 'actions' | 'subscribeToPlayerActions'> & {
+  players: NonNullable<OutletContext['lobby']>['players']
+  gameSrc: string
+}
+
+function GameFrame({ actions, players, gameSrc, subscribeToPlayerActions }: GameFrameProps) {
+  const iframe = useRef<HTMLIFrameElement>(null)
+  const sendToGame = useRef<((message: ScreenInbound) => void) | null>(null)
+
+  const sendInitialPlayers = useEffectEvent(() => {
+    sendToGame.current?.({ type: 'players', players })
+  })
+  const forwardGameMessage = useEffectEvent(actions.sendGameMessage)
+
+  useEffect(() => {
+    const frame = iframe.current
+    const target = frame?.contentWindow
+    if (!frame || !target) return
+
+    const transport = createWindowTransport({ host: window, target, targetOrigin: '*' })
+
+    transport.onMessage((rawMessage) => {
+      const parsed = screenOutboundSchema.safeParse(rawMessage)
+      if (!parsed.success) return
+
+      if (parsed.data.type === 'ready') {
+        // createScreenSdk sends 'ready' once it can receive the player roster.
+        sendToGame.current = transport.send
+        sendInitialPlayers()
+        return
+      }
+
+      // SDK calls such as setController, recordScore, and end become game:message events.
+      if (sendToGame.current) forwardGameMessage(parsed.data)
+    })
+
+    const unsubscribeTPA = subscribeToPlayerActions(({ playerId, action }) => {
+      // Translation from server payload to sdk payload
+      sendToGame.current?.({ type: 'action', playerId, action })
+    })
+
+    frame.src = gameSrc
+
+    return () => {
+      sendToGame.current = null
+      unsubscribeTPA()
+      transport.close()
+    }
+  }, [gameSrc, subscribeToPlayerActions])
+
+  return <iframe ref={iframe} title="Active game" sandbox="allow-scripts" className="game-frame" />
+}
+
+function GameFileCheck(props: GameFrameProps) {
+  const { gameSrc } = props
+  const [available, setAvailable] = useState<boolean | null>(null)
+
+  useEffect(() => {
+    const request = new AbortController()
+
+    async function checkGameFile() {
+      let exists = false
+      try {
+        const response = await fetch(gameSrc, {
+          method: 'HEAD',
+          // Skip Vite's fallback to the console HTML for missing files.
+          headers: { Accept: 'application/octet-stream' },
+          cache: 'no-store',
+          signal: request.signal,
+        })
+        exists = response.ok && response.headers.get('content-type')?.split(';')[0] === 'text/html'
+      } catch(error) {
+        console.log(`the request to fetch: ${gameSrc} failed. The error:`, error)
+      }
+
+      if (!request.signal.aborted) setAvailable(exists)
+    }
+
+    checkGameFile()
+    return () => request.abort()
+  }, [gameSrc])
+
+  if (available === null) return <h1>Checking game availability…</h1>
+  if (!available) return <h1>This game is unavailable on the console</h1>
+
+  return <GameFrame {...props} />
+}
+
+export default function GamePage() {
+  const { lobby, actions, subscribeToPlayerActions } = useOutletContext<OutletContext>()
+
+  if (lobby?.status !== 'playing') {
+    return <h1>Waiting for a game to be selected</h1>
+  }
+
+  if (!lobby.gameId) {
+    return <h1>This game is unavailable on the console</h1>
+  }
+
+  const gameSrc = `/games/${encodeURIComponent(lobby.gameId)}/index.html`
+
+  return (
+    <GameFileCheck
+      key={`${lobby.roomCode}:${gameSrc}`}
+      players={lobby.players}
+      actions={actions}
+      gameSrc={gameSrc}
+      subscribeToPlayerActions={subscribeToPlayerActions}
+    />
+  )
+}

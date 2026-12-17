@@ -88,14 +88,14 @@ host.on('room:created', ({ payload }) => {
 })
 ```
 
-The server creates a six-digit code, assigns the host id, and sends:
+The server creates a six-digit room code as a string, assigns the host id, and sends:
 
 - `room:created` directly to the host, with `roomCode` and `hostId`.
 - `room:state` to the Socket.IO room, with the current players and `status: "waiting"`.
 
 The room and its session state are currently stored in server memory.
 
-Creating another room from the same console first leaves its current room. If it was host, the current room migrates to its first remaining controller, or closes if it has no controllers. Room codes are generated as six digits; incoming codes are trimmed and validated as 4–6 digits.
+Creating another room from the same console first leaves its current room. If it was host, the current room migrates to its first remaining controller, or closes if it has no controllers. Incoming codes are trimmed and validated as 4–6 digits.
 
 ## 2. Controllers join
 
@@ -110,7 +110,7 @@ controller.on('connect', () => {
 
 controller.on('session:ready', () => {
   controller.emit('room:join', envelope({
-    roomCode: '123456',
+    roomCode: '012345',
     nickname: 'Alex',
     avatar: 'avatar-1', // optional
   }))
@@ -178,7 +178,7 @@ host.emit('game:message', envelope({
 }))
 ```
 
-Every controller receives `game:layout`. To assign a layout to only one controller, include that player's id as `playerId` in the `set-controller` message. The server stores that layout for action validation.
+A `set-controller` message without a `playerId` replaces the room's layout and clears prior player-specific layouts. Every controller receives the new layout through `game:layout`, and the server uses it to validate input. To assign a layout to one controller, include that player's ID as `playerId`. That layout applies to the player until another targeted update for that player or a room-wide update.
 
 ## 5. Controllers send actions
 
@@ -216,6 +216,13 @@ host.emit('game:message', envelope({
 ```
 
 Only that player's socket receives `game:private`. The host can report scores with a `score` screen message; the server broadcasts valid scores as `game:score`.
+
+Turns and achievements are private too:
+
+| Screen message | Server effect |
+|---|---|
+| `turn` with `playerId`, or `null` for nobody | Stores the turn in the room and sends each controller `game:turn` with only `isYourTurn`. A controller that joins or reconnects gets it too. A turn given to an unknown player is ignored and logged. |
+| `achievement` with `playerId` and `achievementId` | Sends `game:achievement` to that player's socket only. |
 
 Lifecycle screen messages have these server effects:
 

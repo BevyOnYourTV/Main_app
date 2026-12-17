@@ -1,7 +1,7 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import { Socket } from 'socket.io';
 import type { Player } from '../protocol/realtime-protocol.schema.js';
-import { CODE_ALPHABET, MAX_PLAYERS, type ClientSocket, type Room, type RoomPlayer } from './realtime.types.js';
+import { MAX_PLAYERS, ROOM_CODE_DIGITS, type ClientSocket, type Room, type RoomPlayer } from './realtime.types.js';
 import { RealtimeGatewaySessions } from './realtime.gateway-sessions.js';
 
 export class RealtimeGatewayRooms extends RealtimeGatewaySessions {
@@ -158,7 +158,7 @@ export class RealtimeGatewayRooms extends RealtimeGatewaySessions {
   protected generateRoomCode(): string {
     for (let attempt = 0; attempt < 20; attempt += 1) {
       let code = '';
-      for (let index = 0; index < 6; index += 1) code += CODE_ALPHABET[randomInt(CODE_ALPHABET.length)];
+      for (let index = 0; index < 6; index += 1) code += ROOM_CODE_DIGITS[randomInt(ROOM_CODE_DIGITS.length)];
       if (!this.rooms.has(code)) return code;
     }
     throw new Error('Unable to allocate a unique room code');

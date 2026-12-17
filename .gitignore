@@ -4,4 +4,5 @@ node_modules/
 !.env.example
 dist/
 .claude-flow/
-apps/web/public/games/
+apps/console/public/games/
+certificates/*.pem

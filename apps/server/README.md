@@ -69,13 +69,13 @@ socket.on('connect', () => {
 
 ## Connect a controller
 
-After connecting, send `session:hello` with role `controller`. Once `session:ready` arrives, join using the short code and a nickname:
+After connecting, send `session:hello` with role `controller`. Once `session:ready` arrives, join using the six-digit room code and a nickname:
 
 ```ts
 socket.emit('room:join', {
   v: 0.2,
   timestamp: Date.now(),
-  payload: { roomCode: '123456', nickname: 'Alex' },
+  payload: { roomCode: '012345', nickname: 'Alex' },
 })
 socket.on('room:joined', ({ payload }) => savePlayerId(payload.playerId))
 socket.on('room:state', ({ payload }) => renderLobby(payload))
@@ -105,7 +105,7 @@ socket.emit('game:input', {
 | Master controller → server | `controller:game-control` | Pause, resume, or stop the active game. The server broadcasts the existing lifecycle events and room state. |
 | Controller → server → host | `game:input` → `player:action` | Validated controller action, checked against the active layout. |
 | Master controller → server → screen host | `controller:command` → `screen:command` | Allowlisted menu command (`up`, `down`, `left`, `right`, `confirm`, `back`). |
-| Host → server → controllers | `game:message` → `game:layout`, `game:private`, `game:score`, `game:started`, `game:paused`, `game:ended` | SDK screen messages routed to the room or one player. |
+| Host → server → controllers | `game:message` → `game:layout`, `game:private`, `game:score`, `game:turn`, `game:achievement`, `game:started`, `game:paused`, `game:ended` | SDK screen messages routed to the room or one player. |
 | Client → server → client | `ping` → `pong` | Round-trip latency measurement. |
 | Server → client | `error` | Versioned error code and safe validation details. |
 
@@ -118,6 +118,8 @@ LOG_LEVEL=debug npm run start:dev --workspace server
 ```
 
 At the default log level, routine events remain hidden while warnings and errors stay visible. Debug output reports socket connections, authentication, room creation and membership, game lifecycle changes, session resumes/expiry, kicks, host migration, and rejected messages/actions. Entries include relevant room, player, game, or shortened socket ids. Session tokens and private message contents are never logged. Controller actions are not logged individually to keep input traffic from flooding the terminal.
+
+Gateway messages associated with a socket use `[CSL]` for an assigned console role and `[CTR]` for an assigned controller role. Before role assignment, entries such as `Socket connected` have no role tag.
 
 Unknown or malformed events are rejected and produce a versioned `error`; their requested action is not applied. The server rejects application events before the role handshake. Sockets that do not complete `session:hello` within five seconds are disconnected. Socket.IO's reconnect mechanism is supported; clients should listen to `connect`, `disconnect` and `connect_error`. After a new connection, send `session:reconnect` with the token from `session:ready` to resume the same in-memory session and room for up to 30 seconds. This handshake assigns a connection role; it does not verify a user account or device identity. See the [connection lifecycle guide](./docs/connection-lifecycle.md) for authorization, event errors, leave/kick behavior, and reconnect edge cases.
 
