@@ -18,6 +18,7 @@ export default function App() {
   const [joinedRoom, setJoinedRoom] = useState<string | null>(null);
   const [layout, setLayout] = useState<ControllerLayout | null>(null);
   const [roomStatus, setRoomStatus] = useState<RoomStatus | null>(null);
+  const [isMaster, setIsMaster] = useState(false);
 
 
   useEffect(() => {
@@ -29,22 +30,37 @@ export default function App() {
     const connection = connector.current;
     const unsubscribe = connection.on('host:changed', (payload) => console.log(payload));
     const unsubLayoutChange = connection.on('game:layout', (payload) => setLayout(payload.layout));
-    const unsubRoomState = connection.on('room:state', (payload) => setRoomStatus(payload.status));
+    // A resumed session skips room:joined and restores the player ID in session:ready.
+    let playerId: string | undefined;
+    const unsubReady = connection.on('session:ready', (payload) => {
+      playerId = payload.playerId;
+      setIsMaster(false);
+    });
+    const unsubJoined = connection.on('room:joined', (payload) => {
+      playerId = payload.playerId;
+    });
+    const unsubRoomState = connection.on('room:state', (payload) => {
+      setRoomStatus(payload.status);
+      setIsMaster(playerId === payload.masterControllerId);
+    });
 
     connection.connect('controller');
 
     return () => {
       unsubscribe();
       unsubLayoutChange();
+      unsubReady();
+      unsubJoined();
       unsubRoomState();
       connection.closeConnection();
     };
   }, []);
 
+  const visibleLayout = roomStatus === 'playing' || isMaster ? layout : null;
   return (
     <>
       <main id="main-content" className="controller-content">
-        <Outlet context={{ connector, joinedRoom, layout, roomStatus } satisfies OutletContext} />
+        <Outlet context={{ connector, joinedRoom, layout: visibleLayout, roomStatus } satisfies OutletContext} />
       </main>
     </>
   );

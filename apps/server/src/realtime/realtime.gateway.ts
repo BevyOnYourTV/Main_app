@@ -47,6 +47,7 @@ type Room = {
   turnPlayerId: string | null;
 };
 
+const CODE_ALPHABET = '0123456789';
 const MAX_PLAYERS = 8;
 const DISCONNECT_GRACE_MS = 30_000;
 const CLIENT_EVENTS = new Set<string>([

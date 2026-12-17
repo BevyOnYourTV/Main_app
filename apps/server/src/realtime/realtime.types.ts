@@ -1,4 +1,4 @@
-import type { ControllerLayout, Player } from '../protocol/realtime-protocol.schema.js';
+import { realtimeClientSchemas, type ControllerLayout, type Player } from '../protocol/realtime-protocol.schema.js';
 
 export type Role = 'console' | 'controller';
 export type RoomStatus = 'waiting' | 'playing' | 'paused' | 'finished';
@@ -28,7 +28,4 @@ export type Room = {
 export const ROOM_CODE_DIGITS = '0123456789';
 export const MAX_PLAYERS = 8;
 export const DISCONNECT_GRACE_MS = 30_000;
-export const CLIENT_EVENTS = new Set<string>([
-  'session:hello', 'session:reconnect', 'room:create', 'room:join', 'room:leave',
-  'room:kick', 'game:start', 'game:input', 'game:message', 'ping',
-]);
+export const CLIENT_EVENTS = new Set(Object.keys(realtimeClientSchemas));

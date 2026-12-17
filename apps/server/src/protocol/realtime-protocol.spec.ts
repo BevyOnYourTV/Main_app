@@ -210,6 +210,14 @@ describe('[B01] Versioned Real-Time Protocol Validation', () => {
       expect(parseRealtimeClientMessage('ping', envelope({ id: 1 })).success).toBe(true);
     });
 
+    it('requires a valid promotion target in a versioned envelope', () => {
+      expect(parseRealtimeClientMessage('room:promote', envelope({ playerId: 'p2' })).success).toBe(true);
+      for (const payload of [{}, { playerId: '' }, { playerId: 42 }, { playerId: 'x'.repeat(65) }]) {
+        expect(parseRealtimeClientMessage('room:promote', envelope(payload)).success).toBe(false);
+      }
+      expect(parseRealtimeClientMessage('room:promote', { ...envelope({ playerId: 'p2' }), v: 99 }).success).toBe(false);
+    });
+
     it('validates lobby, player, layout, private, score, error, and pong server messages', () => {
       const player = { id: 'p1', name: 'Guest' };
       expect(parseRealtimeServerMessage('room:state', envelope({

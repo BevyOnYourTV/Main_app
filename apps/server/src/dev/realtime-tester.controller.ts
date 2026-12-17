@@ -415,21 +415,24 @@ export class RealtimeTesterController {
       addActionButton(actions, 'Leave room', () => send(controller.socket, 'room:leave', {}, controller.label), 'secondary');
       addActionButton(actions, 'Test invalid action', () => sendControllerAction(controller, '__unknown_component__', { kind: 'button', pressed: true }), 'secondary');
       addActionButton(actions, 'Try master controller game:start', () => send(controller.socket, 'game:start', { gameId: 'master-controller-test' }, controller.label), 'secondary');
-      const kickTargets = currentPlayers().filter(player => player.id !== controller.playerId && player.id !== roomState?.hostId);
-      const kickTarget = document.createElement('select');
-      kickTarget.setAttribute('aria-label', 'Player to kick');
-      if (kickTargets.length) {
-        makeOption(kickTarget, '', 'Select player to kick');
-        kickTargets.forEach(player => makeOption(kickTarget, player.id, player.name));
-      } else {
-        makeOption(kickTarget, '', 'No other players to kick');
-        kickTarget.disabled = true;
-      }
-      actions.append(kickTarget);
+      const targets = currentPlayers().filter(player => player.id !== controller.playerId);
+      const target = document.createElement('select');
+      target.setAttribute('aria-label', 'Player to kick or promote');
+      makeOption(target, '', targets.length ? 'Select a player' : 'No other players');
+      targets.forEach(player => makeOption(target, player.id, player.name));
+      target.disabled = !targets.length;
+      actions.append(target);
       const kickButton = addActionButton(actions, 'Kick selected player', () => {
-        if (kickTarget.value) send(controller.socket, 'room:kick', { playerId: kickTarget.value }, controller.label);
+        if (target.value) send(controller.socket, 'room:kick', { playerId: target.value }, controller.label);
       }, 'secondary');
-      kickButton.disabled = !kickTargets.length;
+      const promoteButton = addActionButton(actions, 'Promote selected player', () => {
+        if (target.value) send(controller.socket, 'room:promote', { playerId: target.value }, controller.label);
+      }, 'secondary');
+      kickButton.disabled = promoteButton.disabled = true;
+      target.addEventListener('change', () => {
+        kickButton.disabled = !target.value || target.value === roomState?.hostId;
+        promoteButton.disabled = !target.value || target.value === roomState?.masterControllerId;
+      });
       ['up', 'down', 'left', 'right', 'confirm', 'back'].forEach(command => {
         addActionButton(actions, 'Screen: ' + command, () => send(controller.socket, 'controller:command', { command }, controller.label), 'secondary');
       });

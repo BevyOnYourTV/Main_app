@@ -52,6 +52,7 @@ All payloads below are inside the common envelope.
 | `room:join` | `{ roomCode: string, nickname: string, avatar?: string }` | Controller role. Joins a room. Room code: 4–6 digits, trimmed before validation. Nickname: 1–32 characters after trimming. Avatar: optional, at most 64 characters. |
 | `room:leave` | `{}` | Leaves the current room. |
 | `room:kick` | `{ playerId: string }` | Screen host or master controller. Removes a current player. |
+| `room:promote` | `{ playerId: string }` | Screen host or master controller. Transfers the master role to a connected player in the same room. |
 | `game:start` | `{ gameId: string }` | Screen host or master controller. Starts a game. |
 | `game:input` | [`ControllerOutbound`](#controller-messages) | Joined controller. Accepted only during a running game and when the action matches that player's active layout. |
 | `game:message` | [`ScreenOutbound`](#screen-messages) | Current screen host only. Sends a game SDK message to the server for routing. |
