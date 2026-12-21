@@ -118,6 +118,36 @@ describe('RealtimeGateway', () => {
     );
   });
 
+  it('blocks gameplay input until the master controller resumes the game', () => {
+    const gateway = new RealtimeGateway();
+    const { socket: host, emitted } = createSocket('host');
+    const { socket: phone } = createSocket('phone');
+    Object.assign(gateway, {
+      server: { sockets: new Map([[host.id, host], [phone.id, phone]]), to: () => ({ emit: vi.fn() }) },
+    });
+    gateway.handleConnection(host as never);
+    gateway.handleHello(host as never, envelope({ role: 'console' }));
+    gateway.handleCreateRoom(host as never, envelope({}));
+    const { roomCode } = eventData<{ payload: { roomCode: string } }>(emitted, 'room:created').payload;
+    gateway.handleConnection(phone as never);
+    gateway.handleHello(phone as never, envelope({ role: 'controller' }));
+    gateway.handleJoinRoom(phone as never, envelope({ roomCode, nickname: 'Ada' }));
+    gateway.handleStartGame(host as never, envelope({ gameId: 'racer-game' }));
+
+    gateway.handleGameMessage(host as never, envelope({
+      type: 'set-controller', layout: { components: [{ id: 'left', kind: 'button', label: 'Left' }] },
+    }));
+    const steer = () => gateway.handleControllerInput(phone as never, envelope({
+      type: 'action', action: { componentId: 'left', value: { kind: 'button', pressed: true } },
+    }));
+    gateway.handleControllerGameControl(phone as never, envelope({ action: 'pause' }));
+    steer();
+    expect(emitted.some(item => item.event === 'player:action')).toBe(false);
+    gateway.handleControllerGameControl(phone as never, envelope({ action: 'resume' }));
+    steer();
+    expect(eventData(emitted, 'player:action')).toMatchObject({ payload: { action: { componentId: 'left' } } });
+  });
+
   it('rejects unauthenticated and malformed messages with a versioned error', () => {
     const gateway = new RealtimeGateway();
     const { socket, emitted } = createSocket('untrusted');

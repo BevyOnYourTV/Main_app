@@ -31,6 +31,18 @@ describe('createScreenSdk', () => {
     expect(sent).toHaveBeenCalledWith({ type: 'ready' })
   })
 
+  it('receives host pause state without echoing lifecycle messages', () => {
+    const { platformSide, sdk, sent } = setup()
+    const changed = vi.fn()
+    const stop = sdk.onPauseChange(changed)
+    platformSide.send({ type: 'pause-state', paused: true })
+    platformSide.send({ type: 'pause-state', paused: false })
+    stop()
+    platformSide.send({ type: 'pause-state', paused: true })
+    expect(changed.mock.calls).toEqual([[true], [false]])
+    expect(sent).not.toHaveBeenCalled()
+  })
+
   it('answers latency pings', () => {
     const { platformSide, sent } = setup()
 

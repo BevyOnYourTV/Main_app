@@ -113,6 +113,7 @@ const privateDataSchema = z.json()
 
 /** Messages the platform sends to the game running on the screen. */
 export const screenInboundSchema = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('pause-state'), paused: z.boolean() }),
   z.object({ type: z.literal('players'), players: z.array(playerSchema) }),
   z.object({ type: z.literal('player-joined'), player: playerSchema }),
   z.object({ type: z.literal('player-left'), playerId: idSchema }),

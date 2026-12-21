@@ -10,7 +10,7 @@ export default function LobbyPage() {
   const emptyLayout: ControllerLayout = {components: []}
 
   function handleAction (componentId : string, value : ActionValue) {
-    console.log('Action from component', componentId, 'with value', value);
+    if (roomStatus === 'paused') return
 
     if (roomStatus !== "playing") {
       if (value.kind === 'dpad' && value.direction) {
@@ -29,10 +29,14 @@ export default function LobbyPage() {
 
   return (
     <>
-      <ControllerLayoutView
-        layout={layout ?? emptyLayout}
-        onAction= { handleAction }
-      />
+      {roomStatus === 'paused' ? (
+        <p role="status" className="text-center text-xl font-semibold">Game paused</p>
+      ) : (
+        <ControllerLayoutView
+          layout={layout ?? emptyLayout}
+          onAction={handleAction}
+        />
+      )}
       {import.meta.env.DEV && <DebugConsole />}
     </>
   );

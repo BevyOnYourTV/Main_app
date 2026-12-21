@@ -5,16 +5,22 @@ import type { OutletContext } from '../App'
 
 type GameFrameProps = Pick<OutletContext, 'actions' | 'subscribeToPlayerActions'> & {
   players: NonNullable<OutletContext['lobby']>['players']
+  paused: boolean
   gameSrc: string
 }
 
-function GameFrame({ actions, players, gameSrc, subscribeToPlayerActions }: GameFrameProps) {
+function GameFrame({ actions, players, paused, gameSrc, subscribeToPlayerActions }: GameFrameProps) {
   const iframe = useRef<HTMLIFrameElement>(null)
   const sendToGame = useRef<((message: ScreenInbound) => void) | null>(null)
 
-  const sendInitialPlayers = useEffectEvent(() => {
+  const sendInitialState = useEffectEvent(() => {
+    sendToGame.current?.({ type: 'pause-state', paused })
     sendToGame.current?.({ type: 'players', players })
   })
+  useEffect(() => {
+    sendToGame.current?.({ type: 'pause-state', paused })
+  }, [paused])
+
   const forwardGameMessage = useEffectEvent(actions.sendGameMessage)
 
   useEffect(() => {
@@ -31,7 +37,7 @@ function GameFrame({ actions, players, gameSrc, subscribeToPlayerActions }: Game
       if (parsed.data.type === 'ready') {
         // createScreenSdk sends 'ready' once it can receive the player roster.
         sendToGame.current = transport.send
-        sendInitialPlayers()
+        sendInitialState()
         return
       }
 
@@ -94,7 +100,11 @@ function GameFileCheck(props: GameFrameProps) {
 export default function GamePage() {
   const { lobby, actions, subscribeToPlayerActions } = useOutletContext<OutletContext>()
 
-  if (lobby?.status !== 'playing') {
+  if (!lobby) {
+    return <h1>Lobby is not loaded, make sure the server is running and reachable</h1>
+  }
+
+  if (lobby.status === 'waiting') {
     return <h1>Waiting for a game to be selected</h1>
   }
 
@@ -107,6 +117,7 @@ export default function GamePage() {
   return (
     <GameFileCheck
       key={`${lobby.roomCode}:${gameSrc}`}
+      paused={lobby.status === 'paused'}
       players={lobby.players}
       actions={actions}
       gameSrc={gameSrc}

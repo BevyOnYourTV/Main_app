@@ -32,6 +32,7 @@ export type ScreenSdk = {
   end: () => void
   getPlayers: () => readonly Player[]
   onAction: (handler: (event: PlayerAction) => void) => Unsubscribe
+  onPauseChange: (handler: (paused: boolean) => void) => Unsubscribe
   onPlayerJoin: (handler: (player: Player) => void) => Unsubscribe
   onPlayerLeave: (handler: (playerId: string) => void) => Unsubscribe
   pause: () => void
@@ -61,11 +62,15 @@ export function createScreenSdk(
   const report = options.onProtocolError ?? reportProtocolError
   const joined = createEmitter<Player>()
   const left = createEmitter<string>()
+  const pauseChanges = createEmitter<boolean>()
   const actions = createEmitter<PlayerAction>()
   let players: readonly Player[] = []
 
   const handle = (message: ScreenInbound) => {
     switch (message.type) {
+      case 'pause-state':
+        pauseChanges.emit(message.paused)
+        break
       case 'players':
         players = message.players
         break
@@ -110,6 +115,7 @@ export function createScreenSdk(
     end: () => lifecycle('end'),
     getPlayers: () => players,
     onAction: actions.subscribe,
+    onPauseChange: pauseChanges.subscribe,
     onPlayerJoin: joined.subscribe,
     onPlayerLeave: left.subscribe,
     pause: () => lifecycle('pause'),
