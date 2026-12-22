@@ -1,14 +1,12 @@
 import type { GameManifest } from "@platform/sdk";
-import { playerCountMatch } from "../../pages/GamesLibraryPage"
 
 export type GameCardProps = {
-  playercount: number,
+  canPlay: boolean,
   game: GameManifest,
   onclick: () => void
 }
 
-export default function GameCard({playercount, game, onclick}: GameCardProps) {
-  const canPlay = playerCountMatch(playercount, game.minPlayers, game.maxPlayers);
+export default function GameCard({canPlay, game, onclick}: GameCardProps) {
 
   return (
     <li className="games-library-card">

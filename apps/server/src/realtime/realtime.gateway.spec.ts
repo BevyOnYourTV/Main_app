@@ -32,6 +32,31 @@ function eventData<T>(events: Array<{ event: string; data: unknown }>, event: st
   return item.data as T;
 }
 
+function createControllerRoom() {
+  const gateway = new RealtimeGateway();
+  const { socket: host, emitted: hostEvents } = createSocket('host');
+  const socketMap = new Map<string, ReturnType<typeof createSocket>['socket']>([[host.id, host]]);
+  Object.assign(gateway, {
+    server: { sockets: socketMap, to: vi.fn(() => ({ emit: vi.fn() })) },
+  });
+  gateway.handleConnection(host as never);
+  gateway.handleHello(host as never, envelope({ role: 'console' }));
+  gateway.handleCreateRoom(host as never, envelope({}));
+  const roomCode = eventData<{ payload: { roomCode: string } }>(hostEvents, 'room:created').payload.roomCode;
+  const join = (id: string, nickname: string) => {
+    const { socket, emitted } = createSocket(id);
+    socketMap.set(socket.id, socket);
+    gateway.handleConnection(socket as never);
+    gateway.handleHello(socket as never, envelope({ role: 'controller' }));
+    gateway.handleJoinRoom(socket as never, envelope({ roomCode, nickname }));
+    const playerId = eventData<{ payload: { playerId: string } }>(emitted, 'room:joined').payload.playerId;
+    return { emitted, playerId };
+  };
+  const payloadsOf = (events: Array<{ event: string; data: unknown }>, event: string) =>
+    events.filter((item) => item.event === event).map((item) => (item.data as { payload: unknown }).payload);
+  return { gateway, host, join, payloadsOf };
+}
+
 describe('RealtimeGateway', () => {
   it('authenticates console and controller, creates a room, and routes validated input', () => {
     const gateway = new RealtimeGateway();
@@ -70,18 +95,11 @@ describe('RealtimeGateway', () => {
     expect(joined.payload.playerId).toBeTruthy();
     expect(broadcast).toHaveBeenCalledWith('room:state', expect.objectContaining({ payload: expect.objectContaining({ roomCode }) }));
 
-    gateway.handleGameMessage(consoleSocket as never, envelope({
-      type: 'set-controller',
-      playerId: joined.payload.playerId,
-      layout: {
-        components: [
-          { kind: 'dpad', id: 'dpad1', label: 'D-Pad 1' },
-          { kind: 'button', id: 'confirmButton', label: 'Confirm' },
-        ],
-      },
-    }));
     expect(eventData(controllerEvents, 'game:layout')).toMatchObject({
-      payload: { playerId: joined.payload.playerId },
+      payload: {
+        playerId: joined.payload.playerId,
+        layout: { components: [{ kind: 'dpad' }, { kind: 'button', id: 'confirmButton' }] },
+      },
     });
 
     gateway.handleStartGame(consoleSocket as never, envelope({ gameId: 'test-game' }));
@@ -186,11 +204,13 @@ describe('RealtimeGateway', () => {
     gateway.handleJoinRoom(firstConnection as never, envelope({ roomCode, nickname: 'Alex' }));
     const playerId = eventData<{ payload: { playerId: string } }>(firstEvents, 'room:joined').payload.playerId;
     const token = eventData<{ payload: { sessionToken: string } }>(firstEvents, 'session:ready').payload.sessionToken;
+    gateway.handleStartGame(host as never, envelope({ gameId: 'test-game' }));
     gateway.handleGameMessage(host as never, envelope({
       type: 'set-controller',
       layout: { components: [{ kind: 'button', id: 'jump', label: 'Jump' }] },
     }));
 
+    gateway.handleControllerGameControl(firstConnection as never, envelope({ action: 'pause' }));
     gateway.handleDisconnect(firstConnection as never);
     socketMap.delete(firstConnection.id);
     const { socket: resumed, emitted: resumedEvents } = createSocket('player-new');
@@ -204,31 +224,68 @@ describe('RealtimeGateway', () => {
     expect(resumedSession.payload.sessionToken).toBe(token);
     expect(resumedSession.payload.playerId).toBe(playerId);
     expect(resumed.join).toHaveBeenCalledWith(roomCode);
-    expect(resumedEvents.some(({ event }) => event === 'game:layout')).toBe(true);
+    expect(eventData(resumedEvents, 'game:layout')).toMatchObject({
+      payload: { layout: { components: [{ kind: 'dpad' }, { id: 'confirmButton' }] } },
+    });
+    gateway.handleControllerGameControl(resumed as never, envelope({ action: 'resume' }));
+    expect(resumedEvents.at(-1)).toMatchObject({
+      event: 'game:layout', data: { payload: { layout: { components: [{ id: 'jump' }] } } },
+    });
+  });
+
+  it('keeps navigation separate from shared and personal game layouts across SDK pause and resume', () => {
+    const { gateway, host, join, payloadsOf } = createControllerRoom();
+    const alex = join('alex', 'Alex');
+    const sam = join('sam', 'Sam');
+
+    const game = (payload: unknown) => gateway.handleGameMessage(host as never, envelope(payload));
+    const layout = (id: string) => ({ components: [{ id, kind: 'button', label: id }] });
+    const lastLayout = (phone: typeof alex) => payloadsOf(phone.emitted, 'game:layout').at(-1);
+    expect(lastLayout(sam)).toBeUndefined();
+    gateway.handleStartGame(host as never, envelope({ gameId: 'race' }));
+    game({ type: 'set-controller', layout: layout('left') });
+    game({ type: 'set-controller', playerId: alex.playerId, layout: layout('right') });
+    game({ type: 'lifecycle', phase: 'pause' });
+    const navigation = lastLayout(alex);
+    expect(navigation).toMatchObject({ layout: { components: [{ kind: 'dpad' }, { id: 'confirmButton' }] } });
+    expect(lastLayout(sam)).toEqual({ layout: layout('left') });
+    game({ type: 'set-controller', playerId: alex.playerId, layout: layout('boost') });
+    expect(lastLayout(alex)).toBe(navigation);
+    game({ type: 'lifecycle', phase: 'resume' });
+    expect(lastLayout(alex)).toEqual({ playerId: alex.playerId, layout: layout('boost') });
+    expect(lastLayout(sam)).toEqual({ layout: layout('left') });
+    game({ type: 'lifecycle', phase: 'pause' });
+    game({ type: 'set-controller', layout: layout('jump') });
+    game({ type: 'lifecycle', phase: 'resume' });
+    expect(lastLayout(alex)).toEqual({ layout: layout('jump') });
+    game({ type: 'lifecycle', phase: 'end' });
+    expect(lastLayout(alex)).toEqual(navigation);
+    const count = payloadsOf(alex.emitted, 'game:layout').length;
+    gateway.handleStartGame(host as never, envelope({ gameId: 'race' }));
+    expect(payloadsOf(alex.emitted, 'game:layout')).toHaveLength(count);
+  });
+
+  it('gives the new master navigation during pause and discards old controls on game switch', () => {
+    const { gateway, host, join, payloadsOf } = createControllerRoom();
+    const master = join('alex', 'Alex');
+    const other = join('sam', 'Sam');
+    gateway.handleStartGame(host as never, envelope({ gameId: 'race' }));
+    gateway.handleGameMessage(host as never, envelope({
+      type: 'set-controller', layout: { components: [{ kind: 'button', id: 'go', label: 'Go' }] },
+    }));
+    gateway.handleGameMessage(host as never, envelope({ type: 'lifecycle', phase: 'pause' }));
+    gateway.handleKick(host as never, envelope({ playerId: master.playerId }));
+    const layouts = () => payloadsOf(other.emitted, 'game:layout');
+    expect(layouts().at(-1)).toMatchObject({
+      playerId: other.playerId, layout: { components: [{ kind: 'dpad' }, { id: 'confirmButton' }] },
+    });
+    const count = layouts().length;
+    gateway.handleStartGame(host as never, envelope({ gameId: 'another-game' }));
+    expect(layouts()).toHaveLength(count);
   });
 
   it('routes turns and achievements privately to each controller', () => {
-    const gateway = new RealtimeGateway();
-    const { socket: host, emitted: hostEvents } = createSocket('host');
-    const socketMap = new Map<string, ReturnType<typeof createSocket>['socket']>([[host.id, host]]);
-    Object.assign(gateway, {
-      server: { sockets: socketMap, to: vi.fn(() => ({ emit: vi.fn() })) },
-    });
-    gateway.handleConnection(host as never);
-    gateway.handleHello(host as never, envelope({ role: 'console' }));
-    gateway.handleCreateRoom(host as never, envelope({}));
-    const roomCode = eventData<{ payload: { roomCode: string } }>(hostEvents, 'room:created').payload.roomCode;
-    const join = (id: string, nickname: string) => {
-      const { socket, emitted } = createSocket(id);
-      socketMap.set(socket.id, socket);
-      gateway.handleConnection(socket as never);
-      gateway.handleHello(socket as never, envelope({ role: 'controller' }));
-      gateway.handleJoinRoom(socket as never, envelope({ roomCode, nickname }));
-      const playerId = eventData<{ payload: { playerId: string } }>(emitted, 'room:joined').payload.playerId;
-      return { emitted, playerId };
-    };
-    const payloadsOf = (events: Array<{ event: string; data: unknown }>, event: string) =>
-      events.filter((item) => item.event === event).map((item) => (item.data as { payload: unknown }).payload);
+    const { gateway, host, join, payloadsOf } = createControllerRoom();
     const alex = join('alex', 'Alex');
     const sam = join('sam', 'Sam');
 

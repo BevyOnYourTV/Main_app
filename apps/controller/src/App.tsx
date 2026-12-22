@@ -12,6 +12,7 @@ export type OutletContext = {
   joinedRoom: string | null;
   layout: ControllerLayout | null;
   roomStatus: RoomStatus | null;
+  isMaster: boolean;
 };
 
 export default function App() {
@@ -32,6 +33,11 @@ export default function App() {
     const connection = connector.current;
     const unsubSession = connection.on('session:ready', (payload) => setPlayerId(payload.playerId ?? null));
     const unsubJoined = connection.on('room:joined', (payload) => setPlayerId(payload.playerId));
+    // Discard the previous controls while the server selects the next layout.
+    const clearLayout = () => setLayout(null);
+    const unsubStarted = connection.on('game:started', clearLayout);
+    const unsubEnded = connection.on('game:ended', clearLayout);
+    const unsubPaused = connection.on('game:paused', clearLayout);
     const unsubLayoutChange = connection.on('game:layout', (payload) => setLayout(payload.layout));
     const unsubRoomState = connection.on('room:state', (payload) => {
       setRoomStatus(payload.status);
@@ -43,23 +49,28 @@ export default function App() {
     return () => {
       unsubSession();
       unsubJoined();
+      unsubStarted();
+      unsubEnded();
+      unsubPaused();
       unsubLayoutChange();
       unsubRoomState();
       connection.closeConnection();
     };
   }, []);
 
+  const isMaster = playerId !== null && playerId === masterId
+
   return (
     <div className="controller-shell">
       {joinedRoom && (
         <ControllerNavbar
           status={roomStatus}
-          isMaster={playerId !== null && playerId === masterId}
+          isMaster={isMaster}
           onControl={(action) => connector.current?.sendEvent('controller:game-control', { action })}
         />
       )}
       <main id="main-content" className="controller-content">
-        <Outlet context={{ connector, joinedRoom, layout, roomStatus } satisfies OutletContext} />
+        <Outlet context={{ connector, joinedRoom, layout, roomStatus, isMaster } satisfies OutletContext} />
       </main>
     </div>
   );

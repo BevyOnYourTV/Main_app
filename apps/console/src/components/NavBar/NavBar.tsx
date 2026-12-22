@@ -4,8 +4,6 @@ import { NavLink } from 'react-router';
 export default function Navbar() {
   const lobbyRef = useRef<HTMLAnchorElement>(null);
 
-  lobbyRef.current?.focus();
-
   return (
     <nav className="console-nav" aria-label="Main navigation" data-snav="container">
       <NavLink to="/game" end>Game</NavLink>

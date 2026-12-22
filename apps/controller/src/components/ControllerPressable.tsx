@@ -53,7 +53,7 @@ export function ControllerPressable({
 
   return (
     <Button
-      aria-label={ariaLabel}
+      ariaLabel={ariaLabel}
       onClick={handleClick}
       onPointerCancel={handlePointerAbort}
       onPointerDown={handlePointerDown}

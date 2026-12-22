@@ -6,13 +6,12 @@ import DebugConsole from '../debug/DebugConsole.tsx'
 
 
 export default function LobbyPage() {
-  const { connector, layout, roomStatus } = useOutletContext<OutletContext>();
+  const { connector, layout, roomStatus, isMaster } = useOutletContext<OutletContext>();
   const emptyLayout: ControllerLayout = {components: []}
 
   function handleAction (componentId : string, value : ActionValue) {
-    if (roomStatus === 'paused') return
-
     if (roomStatus !== "playing") {
+      if (!isMaster) return
       if (value.kind === 'dpad' && value.direction) {
         if (value.direction === "none") { return }
         connector.current?.sendEvent('controller:command', { command: value.direction });
@@ -29,7 +28,7 @@ export default function LobbyPage() {
 
   return (
     <>
-      {roomStatus === 'paused' ? (
+      {roomStatus === 'paused' && !isMaster ? (
         <p role="status" className="text-center text-xl font-semibold">Game paused</p>
       ) : (
         <ControllerLayoutView
