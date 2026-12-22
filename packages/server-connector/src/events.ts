@@ -18,6 +18,7 @@ export type ServerEventPayloads = {
     masterControllerId: string | null;
     players: Player[];
     gameId?: string;
+    results?: { playerId: string; name: string; points: number }[];
     status: 'waiting' | 'playing' | 'paused' | 'finished';
   };
   'player:joined': { player: Player };

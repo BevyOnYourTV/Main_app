@@ -1,6 +1,7 @@
+import Button from '../components/Button/Button'
 import { createWindowTransport, screenOutboundSchema, type ScreenInbound } from '@platform/sdk'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
-import { Link } from 'react-router'
+import EndGameScreen from '../components/EndGameScreen/EndGameScreen'
 import type { OutletContext } from '../App'
 
 type GameFrameProps = Pick<OutletContext, 'actions' | 'subscribeToPlayerActions'> & {
@@ -104,13 +105,25 @@ export default function GamePage({ lobby, actions, subscribeToPlayerActions }: G
     return <h1>Lobby is not loaded, make sure the server is running and reachable</h1>
   }
 
-  if (lobby.status === 'waiting' || lobby.status === 'finished' || !lobby.gameId) {
+  const gameId = lobby.gameId
+  if (lobby.status === 'finished' && gameId) {
+    return (
+      <EndGameScreen
+        gameId={gameId}
+        playerCount={lobby.players.length}
+        results={lobby.results}
+        onPlayAgain={() => actions.startGame(gameId)}
+      />
+    )
+  }
+
+  if (lobby.status === 'waiting' || !lobby.gameId) {
     return (
       <>
         <h1 className="console-heading">Waiting for a game to be selected</h1>
-        <Link to="/library" className="inline-block rounded border px-4 py-3">
+        <Button to="/library">
           Go to game library
-        </Link>
+        </Button>
       </>
     )
   }

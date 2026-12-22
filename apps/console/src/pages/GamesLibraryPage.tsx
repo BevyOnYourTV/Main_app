@@ -1,3 +1,5 @@
+import { canPlay } from '../handlers/gameLibraryHandler'
+import Button from '../components/Button/Button'
 import { useState } from 'react'
 import { useOutletContext } from 'react-router'
 import type { OutletContext } from '../App'
@@ -15,17 +17,13 @@ export default function GamesLibraryPage() {
   const playerCount = lobby?.players.length ?? 0
   const [pending, setPending] = useState<PendingState | null>(null)
 
-  function canPlay(game: GameManifest) {
-    return playerCount >= game.minPlayers && playerCount <= game.maxPlayers
-  }
-
   function playGame(game: GameManifest) {
-    if (!canPlay(game)) return
+    if (!canPlay(game, playerCount)) return
     if (lobby?.status === 'paused' && lobby.gameId && lobby.gameId !== game.id) {
       setPending({ game, pausedId: lobby.gameId })
       return
     }
-    if (lobby?.gameId === game.id) {
+    if (lobby?.gameId === game.id && lobby.status !== 'finished') {
       console.log("you are already playing that game")
       return
     }
@@ -44,7 +42,7 @@ export default function GamesLibraryPage() {
             {games.map((game) => (
               <GameCard
                 key={game.id}
-                canPlay={canPlay(game)}
+                canPlay={canPlay(game, playerCount)}
                 game={game}
                 onclick={() => playGame(game)}
               />
@@ -58,13 +56,13 @@ export default function GamesLibraryPage() {
             This will end {games.find(game => game.id === pending.pausedId)?.name ?? 'the paused game'}.
             You will lose your current progress.
           </p>
-          <div className="mt-6 flex flex-wrap justify-end gap-3">
-            <button type="button" className="rounded border px-4 py-3" onClick={() => setPending(null)}>
+          <div className="console-button-group">
+            <Button onClick={() => setPending(null)}>
               Cancel
-            </button>
-            <button type="button" className="rounded bg-red-800 px-4 py-3 text-white" onClick={() => actions.startGame(pending.game.id)}>
+            </Button>
+            <Button onClick={() => actions.startGame(pending.game.id)}>
               End game and switch
-            </button>
+            </Button>
           </div>
         </Modal>
       )}

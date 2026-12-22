@@ -21,3 +21,12 @@ export const gameLibrary: readonly GameLibraryEntry[] = Object.entries(manifests
   const splashImageUrl = game.splashImage ? splashImages[directory + game.splashImage] : undefined
   return [{ ...game, splashImageUrl }]
 })
+
+export function canPlay(game: GameManifest, playerCount: number) {
+  return playerCount >= game.minPlayers && playerCount <= game.maxPlayers
+}
+
+export function playerCountLabel({ minPlayers, maxPlayers }: GameManifest) {
+  const count = minPlayers === maxPlayers ? minPlayers : `${minPlayers}–${maxPlayers}`
+  return `${count} ${maxPlayers === 1 ? 'player' : 'players'}`
+}

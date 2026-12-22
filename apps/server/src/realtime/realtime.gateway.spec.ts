@@ -34,10 +34,11 @@ function eventData<T>(events: Array<{ event: string; data: unknown }>, event: st
 
 function createControllerRoom() {
   const gateway = new RealtimeGateway();
+  const broadcast = vi.fn();
   const { socket: host, emitted: hostEvents } = createSocket('host');
   const socketMap = new Map<string, ReturnType<typeof createSocket>['socket']>([[host.id, host]]);
   Object.assign(gateway, {
-    server: { sockets: socketMap, to: vi.fn(() => ({ emit: vi.fn() })) },
+    server: { sockets: socketMap, to: vi.fn(() => ({ emit: broadcast })) },
   });
   gateway.handleConnection(host as never);
   gateway.handleHello(host as never, envelope({ role: 'console' }));
@@ -54,10 +55,35 @@ function createControllerRoom() {
   };
   const payloadsOf = (events: Array<{ event: string; data: unknown }>, event: string) =>
     events.filter((item) => item.event === event).map((item) => (item.data as { payload: unknown }).payload);
-  return { gateway, host, join, payloadsOf };
+  return { gateway, host, join, payloadsOf, broadcast };
 }
 
 describe('RealtimeGateway', () => {
+  it('freezes the latest scores at game end and clears them for a replay', () => {
+    const { gateway, host, join, broadcast } = createControllerRoom();
+    const alex = join('a', 'Alex');
+    const sam = join('b', 'Sam');
+    const start = () => gateway.handleStartGame(host as never, envelope({ gameId: 'test-game' }));
+    const end = () => gateway.handleGameMessage(host as never, envelope({ type: 'lifecycle', phase: 'end' }));
+    const latestState = () => broadcast.mock.calls.filter(([event]) => event === 'room:state').at(-1)?.[1].payload;
+    start();
+    for (const points of [2, 5]) {
+      gateway.handleGameMessage(host as never, envelope({ type: 'score', playerId: sam.playerId, points }));
+    }
+    end();
+    const results = [
+      { playerId: sam.playerId, name: 'Sam', points: 5 },
+      { playerId: alex.playerId, name: 'Alex', points: 0 },
+    ];
+    expect(latestState()).toMatchObject({ status: 'finished', results });
+    join('c', 'Jo');
+    expect(latestState().results).toEqual(results);
+    start();
+    expect(latestState().results).toBeUndefined();
+    end();
+    expect(latestState().results.map(({ points }: { points: number }) => points)).toEqual([0, 0, 0]);
+  });
+
   it('authenticates console and controller, creates a room, and routes validated input', () => {
     const gateway = new RealtimeGateway();
     const { socket: consoleSocket, emitted: consoleEvents } = createSocket('console-1');

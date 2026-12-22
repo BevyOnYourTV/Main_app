@@ -83,6 +83,9 @@ export const realtimeServerPayloadSchemas = {
     masterControllerId: idSchema.nullable(),
     players: playerListSchema,
     gameId: idSchema.optional(),
+    results: z.array(z.object({
+      playerId: idSchema, name: playerSchema.shape.name, points: z.number().int(),
+    })).max(MAX_PLAYERS_PER_ROOM).optional(),
     status: z.enum(['waiting', 'playing', 'paused', 'finished']),
   }),
   'player:joined': z.object({ player: playerSchema }),
