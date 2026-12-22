@@ -1,6 +1,6 @@
 import { createWindowTransport, screenOutboundSchema, type ScreenInbound } from '@platform/sdk'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
-import { useOutletContext } from 'react-router'
+import { Link } from 'react-router'
 import type { OutletContext } from '../App'
 
 type GameFrameProps = Pick<OutletContext, 'actions' | 'subscribeToPlayerActions'> & {
@@ -97,19 +97,22 @@ function GameFileCheck(props: GameFrameProps) {
   return <GameFrame {...props} />
 }
 
-export default function GamePage() {
-  const { lobby, actions, subscribeToPlayerActions } = useOutletContext<OutletContext>()
+type GamePageProps = Pick<OutletContext, 'lobby' | 'actions' | 'subscribeToPlayerActions'>
 
+export default function GamePage({ lobby, actions, subscribeToPlayerActions }: GamePageProps) {
   if (!lobby) {
     return <h1>Lobby is not loaded, make sure the server is running and reachable</h1>
   }
 
-  if (lobby.status === 'waiting') {
-    return <h1>Waiting for a game to be selected</h1>
-  }
-
-  if (!lobby.gameId) {
-    return <h1>This game is unavailable on the console</h1>
+  if (lobby.status === 'waiting' || lobby.status === 'finished' || !lobby.gameId) {
+    return (
+      <>
+        <h1 className="console-heading">Waiting for a game to be selected</h1>
+        <Link to="/library" className="inline-block rounded border px-4 py-3">
+          Go to game library
+        </Link>
+      </>
+    )
   }
 
   const gameSrc = `/games/${encodeURIComponent(lobby.gameId)}/index.html`

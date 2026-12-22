@@ -1,4 +1,5 @@
-import { Outlet } from 'react-router';
+import { Outlet, useMatch } from 'react-router';
+import GamePage from './pages/GamePage';
 import Navbar from './components/NavBar/NavBar';
 import { createSpatialNavigation, type SpatialNavigation } from '@platform/spatial-navigation'
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -32,6 +33,7 @@ export type OutletContext = {
 }
 
 export default function App() {
+  const gameRoute = useMatch('/game')
   const [lobby, setLobby] = useState<LobbyState | null>(null);
   const connector = useRef<Connector | null>(null);
   const navigation = useRef<SpatialNavigation>(null);
@@ -88,6 +90,9 @@ export default function App() {
     <>
       <Navbar />
       <main id="main-content" className="console-content">
+        <div hidden={!gameRoute}>
+          <GamePage lobby={lobby} actions={actions} subscribeToPlayerActions={subscribeToPlayerActions} />
+        </div>
         <Outlet context={{ games: gameLibrary, lobby, actions, subscribeToPlayerActions } satisfies OutletContext} />
       </main>
     </>

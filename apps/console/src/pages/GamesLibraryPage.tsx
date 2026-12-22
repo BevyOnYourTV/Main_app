@@ -19,7 +19,7 @@ export default function GamesLibraryPage() {
     if (canPlay) {
       console.log("playing : ", game.name)
       actions.startGame(game.id)
-      void navigate('/play')
+      void navigate('/game')
     } else {
       console.log("you do not have the right number of player to play")
     }
