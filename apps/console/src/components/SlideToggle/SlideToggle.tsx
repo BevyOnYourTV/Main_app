@@ -1,16 +1,19 @@
-import { useState } from 'react'
 import './SlideToggle.css'
 
-export default function SlideToggle({ label }: { label: string }) {
-  const [checked, setChecked] = useState(false)
+type SlideToggleProps = {
+  label: string
+  checked: boolean
+  onChange: (checked: boolean) => void
+}
 
+export default function SlideToggle({ label, checked, onChange }: SlideToggleProps) {
   return (
     <button
       type="button"
       role="switch"
       className="slide-toggle"
       aria-checked={checked}
-      onClick={() => setChecked(value => !value)}
+      onClick={() => onChange(!checked)}
     >
       <span>{label}</span>
       <span className="slide-toggle-state" aria-hidden="true">

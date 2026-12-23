@@ -1,3 +1,4 @@
+import { useConsoleSettings } from './hooks/useConsoleSettings'
 import { matchPath, Outlet, useMatch, useNavigate } from 'react-router';
 import GamePage from './pages/GamePage';
 import Navbar from './components/NavBar/NavBar';
@@ -9,7 +10,7 @@ import { subscribeToLobbyEvents, type LobbyState } from './handlers/lobbyHandler
 import { handleNavigation } from './handlers/navigationHandler';
 import { type ConsoleActions, createConsoleActions } from './handlers/consoleActions';
 
-export type OutletContext = {
+export type OutletContext = ReturnType<typeof useConsoleSettings> & {
   games: typeof gameLibrary
   lobby: LobbyState | null
   actions: ConsoleActions
@@ -22,6 +23,7 @@ export default function App() {
   const [lobby, setLobby] = useState<LobbyState | null>(null);
   const connector = useRef<Connector | null>(null);
   const navigation = useRef<SpatialNavigation>(null);
+  const { settings, updateSetting } = useConsoleSettings()
 
   useEffect(() => {
     const screen = document.getElementById('root') as HTMLElement
@@ -73,7 +75,7 @@ export default function App() {
         <div hidden={!gameRoute}>
           <GamePage lobby={lobby} actions={actions} subscribeToPlayerActions={subscribeToPlayerActions} />
         </div>
-        <Outlet context={{ games: gameLibrary, lobby, actions, subscribeToPlayerActions } satisfies OutletContext} />
+        <Outlet context={{ settings, updateSetting, games: gameLibrary, lobby, actions, subscribeToPlayerActions } satisfies OutletContext} />
       </main>
     </>
   );

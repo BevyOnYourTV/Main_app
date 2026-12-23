@@ -1,3 +1,4 @@
+import { useControllerSettings } from './hooks/useControllerSettings'
 import { ControllerNavbar } from './components/ControllerNavbar'
 import { Outlet } from 'react-router';
 import { init_connector, type Connector } from '@platform/server-connector';
@@ -7,7 +8,7 @@ import { type ControllerLayout } from '@platform/sdk'
 
 type RoomStatus = "waiting" | "playing" | "paused" | "finished";
 
-export type OutletContext = {
+export type OutletContext = ReturnType<typeof useControllerSettings> & {
   connector: React.RefObject<Connector | null>;
   joinedRoom: string | null;
   layout: ControllerLayout | null;
@@ -16,6 +17,7 @@ export type OutletContext = {
 };
 
 export default function App() {
+  const { settings, updateSetting } = useControllerSettings()
   const connector = useRef<Connector | null>(null);
   const [joinedRoom, setJoinedRoom] = useState<string | null>(null);
   const [layout, setLayout] = useState<ControllerLayout | null>(null);
@@ -70,7 +72,7 @@ export default function App() {
         />
       )}
       <main id="main-content" className="controller-content">
-        <Outlet context={{ connector, joinedRoom, layout, roomStatus, isMaster } satisfies OutletContext} />
+        <Outlet context={{ settings, updateSetting, connector, joinedRoom, layout, roomStatus, isMaster } satisfies OutletContext} />
       </main>
     </div>
   );

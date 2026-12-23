@@ -294,3 +294,29 @@ body {
     grid-column: 1 / -1;
   }
 }
+
+/* A fixed base size never prevents pinch zoom or browser zoom. */
+:root.fixed-text-size {
+  font-size: 16px;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+:root[data-color-mode="protanopia"] { --control-accent: #65d8ff; }
+:root[data-color-mode="deuteranopia"] { --control-accent: #ffce63; }
+:root[data-color-mode="tritanopia"] { --control-accent: #ff9fc6; }
+
+:root[data-color-mode]:not([data-color-mode="off"]) .controller-shell {
+  accent-color: var(--control-accent);
+}
+
+:root[data-color-mode]:not([data-color-mode="off"]) .controller-shell :is(button:enabled, select, input, a) {
+  border: 2px solid var(--control-accent);
+  outline-color: var(--control-accent);
+}
+
+.controller-shell button[aria-pressed="true"] {
+  background: var(--control-accent, white);
+  color: black;
+  text-decoration: underline;
+}

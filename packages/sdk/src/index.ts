@@ -1,3 +1,4 @@
+export * from './accessibility.ts'
 export { createControllerSdk, type ControllerSdk } from './controller.ts'
 export { createEmitter, type Emitter } from './emitter.ts'
 export { vibrate, type VibrationHost } from './haptics.ts'

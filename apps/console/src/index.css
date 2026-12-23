@@ -222,3 +222,29 @@
     grid-column: 1 / -1;
   }
 }
+
+:root[data-text-size="large"] { font-size: 125%; }
+:root[data-text-size="extra-large"] { font-size: 150%; }
+
+:root.color-blind-mode {
+  background: #fff;
+  color: #10233b;
+}
+
+.color-blind-mode :is(.console-button, .setting-options button[aria-pressed="true"], .game-results thead),
+.color-blind-mode .slide-toggle[aria-checked="true"] .slide-toggle-state::after {
+  background: #004b87;
+  color: white;
+}
+
+.color-blind-mode .console-nav a[aria-current="page"] {
+  background: #ffe192;
+  text-decoration-thickness: 0.2em;
+}
+
+.disable-flashing *,
+.disable-flashing *::before,
+.disable-flashing *::after {
+  animation: none !important;
+  transition: none !important;
+}
