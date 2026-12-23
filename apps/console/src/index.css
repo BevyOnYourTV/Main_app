@@ -60,11 +60,44 @@
   font-weight: bold;
 }
 
-.console-placeholder {
-  display: grid;
-  align-content: center;
-  min-block-size: 50vh;
-  text-align: center;
+.console-settings {
+  max-inline-size: 64rem;
+  margin-inline: auto;
+  font-size: 1.125rem;
+}
+
+.setting-row,
+.setting-options {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.setting-row {
+  justify-content: space-between;
+  padding-block: 1rem;
+  border-block-start: 1px solid currentColor;
+  font-weight: 600;
+}
+
+.setting-options button {
+  min-block-size: 2.75rem;
+  min-inline-size: 5rem;
+  padding: 0.5rem 1rem;
+  border: 1px solid currentColor;
+  border-radius: 0.5rem;
+  cursor: pointer;
+}
+
+.setting-options button[aria-pressed="true"] {
+  background: #222;
+  color: white;
+  text-decoration: underline;
+}
+
+.setting-options button:focus {
+  outline-color: #222;
 }
 
 .games-library-grid {

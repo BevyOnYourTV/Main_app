@@ -1,0 +1,50 @@
+.slide-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  inline-size: 100%;
+  min-block-size: 2.75rem;
+  text-align: start;
+  cursor: pointer;
+}
+
+.slide-toggle-state {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  position: relative;
+}
+
+.slide-toggle-state::after {
+  content: "";
+  inline-size: 3.5rem;
+  block-size: 2rem;
+  border: 2px solid currentColor;
+  border-radius: 2rem;
+}
+
+.slide-toggle-state::before {
+  content: "";
+  position: absolute;
+  right: 1.75rem;
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.slide-toggle[aria-checked="true"] .slide-toggle-state::after {
+  background: #222;
+}
+
+.slide-toggle[aria-checked="true"] .slide-toggle-state::before {
+  transform: translateX(1.5rem);
+  background: white;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .slide-toggle-state::before {
+    transition: transform 150ms ease;
+  }
+}

@@ -5,7 +5,7 @@ import './index.css'
 import App from './App.tsx'
 import LobbyPage from './pages/LobbyPage.tsx'
 import GamesLibraryPage from './pages/GamesLibraryPage.tsx'
-import PlaceholderPage from './pages/PlaceholderPage.tsx'
+import SettingsPage from './pages/SettingsPage.tsx'
 
 createRoot(document.getElementById('root')!).render(
   // <StrictMode>
@@ -15,7 +15,7 @@ createRoot(document.getElementById('root')!).render(
           <Route index element={<Navigate to="/lobby" replace />} />
           <Route path="library" element={<GamesLibraryPage />} />
           <Route path="lobby" element={<LobbyPage />} />
-          <Route path="settings" element={<PlaceholderPage name="Settings" />} />
+          <Route path="settings" element={<SettingsPage />} />
           <Route path="game" element={null} />
         </Route>
       </Routes>
