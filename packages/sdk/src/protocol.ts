@@ -18,6 +18,12 @@ export const MAX_TEXT_LENGTH = 280
 /** Most points in one drawing stroke. */
 export const MAX_STROKE_POINTS = 256
 
+/** Most steps in one vibration pattern. */
+export const MAX_VIBRATION_STEPS = 10
+
+/** Longest step of a vibration pattern, in milliseconds. */
+export const MAX_VIBRATION_STEP_MS = 1000
+
 /** Fields shared by every component: `label` is its accessible name, `description` an optional hint. */
 const componentBase = {
   id: idSchema,
@@ -34,6 +40,7 @@ export const CONTROLLER_COMPONENT_KINDS = [
   'text',
   'choice',
   'drawing',
+  'motion',
 ] as const
 
 const unitSchema = z.number().min(0).max(1)
@@ -59,6 +66,8 @@ export const controllerComponentSchema = z.discriminatedUnion('kind', [
       .max(8),
   }),
   z.object({ ...componentBase, kind: z.literal('drawing') }),
+  /** Phone tilt; the phone falls back to a d-pad when it has no motion sensor. */
+  z.object({ ...componentBase, kind: z.literal('motion') }),
 ])
 
 export const controllerLayoutSchema = z.object({
@@ -102,7 +111,15 @@ export const actionValueSchema = z.discriminatedUnion('kind', [
       .min(1)
       .max(MAX_STROKE_POINTS),
   }),
+  /** Tilt from the calibrated position: x > 0 is right, y > 0 is forward; (0, 0) is level. */
+  z.object({ kind: z.literal('motion'), x: axisSchema, y: axisSchema }),
 ])
+
+/** Alternating vibrate and pause durations in milliseconds, starting with a vibration. */
+export const vibrationPatternSchema = z
+  .array(z.number().int().min(0).max(MAX_VIBRATION_STEP_MS))
+  .min(1)
+  .max(MAX_VIBRATION_STEPS)
 
 export const controllerActionSchema = z.object({
   componentId: idSchema,
@@ -155,6 +172,11 @@ export const screenOutboundSchema = z.discriminatedUnion('type', [
     playerId: idSchema,
     achievementId: idSchema,
   }),
+  z.object({
+    type: z.literal('vibrate'),
+    playerId: idSchema,
+    pattern: vibrationPatternSchema,
+  }),
 ])
 
 /** Messages the platform sends to a phone. A phone only learns about its own turn and achievements. */
@@ -163,6 +185,7 @@ export const controllerInboundSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('private'), data: privateDataSchema }),
   z.object({ type: z.literal('turn'), isYourTurn: z.boolean() }),
   z.object({ type: z.literal('achievement'), achievementId: idSchema }),
+  z.object({ type: z.literal('vibrate'), pattern: vibrationPatternSchema }),
 ])
 
 /** Messages a phone sends to the platform. */
@@ -177,6 +200,7 @@ export type ControllerLayout = z.infer<typeof controllerLayoutSchema>
 export type ActionValue = z.infer<typeof actionValueSchema>
 export type ControllerAction = z.infer<typeof controllerActionSchema>
 export type PrivateData = z.infer<typeof privateDataSchema>
+export type VibrationPattern = z.infer<typeof vibrationPatternSchema>
 export type ScreenInbound = z.infer<typeof screenInboundSchema>
 export type ScreenOutbound = z.infer<typeof screenOutboundSchema>
 export type ControllerInbound = z.infer<typeof controllerInboundSchema>

@@ -197,6 +197,13 @@ export function createRoom({
         }
         break
       }
+      case 'vibrate': {
+        const connection = connections.get(message.playerId)
+        if (connection) {
+          sendToController(connection, { type: 'vibrate', pattern: message.pattern })
+        }
+        break
+      }
       case 'lifecycle':
       case 'score':
         break

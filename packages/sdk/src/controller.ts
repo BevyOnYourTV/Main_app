@@ -6,6 +6,7 @@ import {
   type ControllerLayout,
   type ControllerOutbound,
   type PrivateData,
+  type VibrationPattern,
 } from './protocol.ts'
 import { reportProtocolError, type SdkOptions } from './screen.ts'
 import type { Transport, Unsubscribe } from './transport.ts'
@@ -19,6 +20,7 @@ export type ControllerSdk = {
   onLayout: (handler: (layout: ControllerLayout) => void) => Unsubscribe
   onPrivateMessage: (handler: (data: PrivateData) => void) => Unsubscribe
   onTurn: (handler: (isMyTurn: boolean) => void) => Unsubscribe
+  onVibrate: (handler: (pattern: VibrationPattern) => void) => Unsubscribe
   sendAction: (componentId: string, value: ActionValue) => ValidationResult
 }
 
@@ -31,6 +33,7 @@ export function createControllerSdk(
   const privateMessages = createEmitter<PrivateData>()
   const turns = createEmitter<boolean>()
   const achievements = createEmitter<string>()
+  const vibrations = createEmitter<VibrationPattern>()
   let layout: ControllerLayout | null = null
   let isMyTurn = false
 
@@ -49,6 +52,9 @@ export function createControllerSdk(
         break
       case 'achievement':
         achievements.emit(message.achievementId)
+        break
+      case 'vibrate':
+        vibrations.emit(message.pattern)
         break
     }
   }
@@ -70,6 +76,7 @@ export function createControllerSdk(
     onLayout: layouts.subscribe,
     onPrivateMessage: privateMessages.subscribe,
     onTurn: turns.subscribe,
+    onVibrate: vibrations.subscribe,
     sendAction: (componentId, value) => {
       const action = { componentId, value }
       const result = validateAction(layout, action)

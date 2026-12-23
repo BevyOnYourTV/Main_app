@@ -5,6 +5,7 @@ import {
   controllerOutboundSchema,
   playerSchema,
   screenOutboundSchema,
+  vibrationPatternSchema,
   type ControllerAction,
   type ControllerLayout,
   type Player,
@@ -111,6 +112,7 @@ export const realtimeServerPayloadSchemas = {
   // Sent to each controller separately: a player only learns about its own turn and achievements.
   'game:turn': z.object({ isYourTurn: z.boolean() }),
   'game:achievement': z.object({ achievementId: idSchema }),
+  'game:vibrate': z.object({ pattern: vibrationPatternSchema }),
   pong: z.object({ id: z.number().int().nonnegative(), serverTimestamp: z.number().int().positive() }),
   error: z.object({
     code: z.enum([
@@ -160,6 +162,7 @@ export const realtimeServerSchemas = {
   'game:score': createEnvelopeSchema(realtimeServerPayloadSchemas['game:score']),
   'game:turn': createEnvelopeSchema(realtimeServerPayloadSchemas['game:turn']),
   'game:achievement': createEnvelopeSchema(realtimeServerPayloadSchemas['game:achievement']),
+  'game:vibrate': createEnvelopeSchema(realtimeServerPayloadSchemas['game:vibrate']),
   pong: createEnvelopeSchema(realtimeServerPayloadSchemas.pong),
   error: createEnvelopeSchema(realtimeServerPayloadSchemas.error),
 } as const;

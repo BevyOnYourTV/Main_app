@@ -11,6 +11,7 @@ const layout: ControllerLayout = {
     { kind: 'button', id: 'fire', label: 'Fire' },
     { kind: 'dpad', id: 'move', label: 'Move' },
     { kind: 'joystick', id: 'steer', label: 'Steer' },
+    { kind: 'motion', id: 'tilt', label: 'Tilt' },
     { kind: 'touchpad', id: 'aim', label: 'Aim' },
     { kind: 'text', id: 'answer', label: 'Answer', maxLength: 3 },
     { kind: 'drawing', id: 'sketch', label: 'Sketch' },

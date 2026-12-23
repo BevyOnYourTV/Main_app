@@ -201,3 +201,20 @@ describe('createScreenSdk turns, achievements and groups', () => {
     ])
   })
 })
+
+describe('createScreenSdk vibration', () => {
+  it('vibrates a player phone', () => {
+    const { sdk, sent } = setup()
+
+    sdk.vibrate('p1', [200, 100, 200])
+
+    expect(sent).toHaveBeenCalledWith({ type: 'vibrate', playerId: 'p1', pattern: [200, 100, 200] })
+  })
+
+  it('refuses a pattern over the limits', () => {
+    const { sdk, sent } = setup()
+
+    expect(() => sdk.vibrate('p1', [5000])).toThrow()
+    expect(sent).not.toHaveBeenCalled()
+  })
+})
