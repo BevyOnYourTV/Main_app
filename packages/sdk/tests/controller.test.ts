@@ -94,3 +94,15 @@ describe('createControllerSdk turns and achievements', () => {
     expect(onAchievement).toHaveBeenCalledWith('first-win')
   })
 })
+
+describe('createControllerSdk vibration', () => {
+  it('announces a vibration pattern', () => {
+    const { platformSide, sdk } = setup()
+    const onVibrate = vi.fn()
+    sdk.onVibrate(onVibrate)
+
+    platformSide.send({ type: 'vibrate', pattern: [100] })
+
+    expect(onVibrate).toHaveBeenCalledWith([100])
+  })
+})

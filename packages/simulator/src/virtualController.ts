@@ -69,6 +69,8 @@ export function createRandomBot(
         }
       case 'joystick':
         return { kind: 'joystick', x: random() * 2 - 1, y: random() * 2 - 1 }
+      case 'motion':
+        return { kind: 'motion', x: random() * 2 - 1, y: random() * 2 - 1 }
       case 'touchpad':
         return {
           kind: 'touchpad',

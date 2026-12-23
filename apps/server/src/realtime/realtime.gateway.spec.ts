@@ -177,7 +177,7 @@ describe('RealtimeGateway', () => {
     expect(resumedEvents.some(({ event }) => event === 'game:layout')).toBe(true);
   });
 
-  it('routes turns and achievements privately to each controller', () => {
+  it('routes turns, achievements and vibrations privately to each controller', () => {
     const gateway = new RealtimeGateway();
     const { socket: host, emitted: hostEvents } = createSocket('host');
     const socketMap = new Map<string, ReturnType<typeof createSocket>['socket']>([[host.id, host]]);
@@ -205,6 +205,7 @@ describe('RealtimeGateway', () => {
     gateway.handleGameMessage(host as never, envelope({ type: 'turn', playerId: sam.playerId }));
     gateway.handleGameMessage(host as never, envelope({ type: 'turn', playerId: 'nobody' }));
     gateway.handleGameMessage(host as never, envelope({ type: 'achievement', playerId: alex.playerId, achievementId: 'first-win' }));
+    gateway.handleGameMessage(host as never, envelope({ type: 'vibrate', playerId: sam.playerId, pattern: [200, 100, 200] }));
     const late = join('late', 'Lou');
 
     expect(payloadsOf(alex.emitted, 'game:turn')).toEqual([{ isYourTurn: false }]);
@@ -212,5 +213,7 @@ describe('RealtimeGateway', () => {
     expect(payloadsOf(late.emitted, 'game:turn')).toEqual([{ isYourTurn: false }]);
     expect(payloadsOf(alex.emitted, 'game:achievement')).toEqual([{ achievementId: 'first-win' }]);
     expect(payloadsOf(sam.emitted, 'game:achievement')).toEqual([]);
+    expect(payloadsOf(sam.emitted, 'game:vibrate')).toEqual([{ pattern: [200, 100, 200] }]);
+    expect(payloadsOf(alex.emitted, 'game:vibrate')).toEqual([]);
   });
 });

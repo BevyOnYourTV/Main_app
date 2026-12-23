@@ -10,6 +10,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@platform/sdk": "*",
     "@platform/server-connector": "1.0.0",
     "@tailwindcss/vite": "^4.3.5",
     "lucide-react": "^1.89.0",

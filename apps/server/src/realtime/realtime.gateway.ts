@@ -505,6 +505,13 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
         this.logger.debug(`${this.roleLogPrefix(sender)}Achievement routed room=${room.code} player=${player.id} achievement=${message.achievementId}`);
         return;
       }
+      case 'vibrate': {
+        const player = room.players.get(message.playerId);
+        if (!player) return;
+        const socket = this.server.sockets.get(player.socketId);
+        if (socket) this.emit(socket, 'game:vibrate', { pattern: message.pattern });
+        return;
+      }
       default:
         throw new Error(`Unhandled game message: ${JSON.stringify(message satisfies never)}`);
     }

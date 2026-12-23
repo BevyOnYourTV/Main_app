@@ -262,6 +262,21 @@ describe('createRoom turns and achievements', () => {
     expect(room.getAchievements()).toEqual({ p1: ['first-win'] })
   })
 
+  it('vibrates the targeted phone only', () => {
+    const { game, room } = setup()
+    const first = addVirtualController(room, ada)
+    const second = addVirtualController(room, bob)
+    const onFirst = vi.fn()
+    const onSecond = vi.fn()
+    first.sdk.onVibrate(onFirst)
+    second.sdk.onVibrate(onSecond)
+
+    game.vibrate('p1', [200])
+
+    expect(onFirst).toHaveBeenCalledWith([200])
+    expect(onSecond).not.toHaveBeenCalled()
+  })
+
   it('shows a group controller to its members only', () => {
     const { game, room } = setup()
     const first = addVirtualController(room, ada)
