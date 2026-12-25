@@ -43,6 +43,41 @@ describe('createScreenSdk', () => {
     expect(sent).not.toHaveBeenCalled()
   })
 
+  it('tracks initial and live settings without echoing them to the host', () => {
+    const { sdk, platformSide, sent } = setup()
+    const defaults = sdk.getSettings()
+    expect(defaults.textSize).toBe('default')
+    const initial = { ...defaults, textSize: 'large' }
+    const updated = { ...initial, captions: true }
+    const changed = vi.fn(() => sdk.getSettings())
+    const stop = sdk.onSettingsChange(changed)
+
+    platformSide.send({ type: 'settings', settings: initial })
+    platformSide.send({ type: 'settings', settings: updated })
+    expect(changed.mock.calls).toEqual([[initial], [updated]])
+    expect(changed.mock.results.map(result => result.value)).toEqual([initial, updated])
+
+    stop()
+    platformSide.send({ type: 'settings', settings: defaults })
+    expect(changed).toHaveBeenCalledTimes(2)
+    expect(sdk.getSettings()).toEqual(defaults)
+    expect(sent).not.toHaveBeenCalled()
+  })
+
+  it('preserves the last valid settings on invalid input and after disposal', () => {
+    const { sdk, platformSide, onProtocolError } = setup()
+    const settings = { ...sdk.getSettings(), slowGameplay: true }
+    platformSide.send({ type: 'settings', settings })
+    const changed = vi.fn()
+    sdk.onSettingsChange(changed)
+    platformSide.send({ type: 'settings', settings: { textSize: 'huge' } })
+    expect(onProtocolError).toHaveBeenCalledOnce()
+    sdk.dispose()
+    platformSide.send({ type: 'settings', settings: {} })
+    expect(sdk.getSettings()).toEqual(settings)
+    expect(changed).not.toHaveBeenCalled()
+  })
+
   it('answers latency pings', () => {
     const { platformSide, sent } = setup()
 

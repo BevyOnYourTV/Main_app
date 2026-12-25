@@ -10,7 +10,8 @@ import { subscribeToLobbyEvents, type LobbyState } from './handlers/lobbyHandler
 import { handleNavigation } from './handlers/navigationHandler';
 import { type ConsoleActions, createConsoleActions } from './handlers/consoleActions';
 
-export type OutletContext = ReturnType<typeof useConsoleSettings> & {
+export type OutletContext = 
+  ReturnType<typeof useConsoleSettings> & {
   games: typeof gameLibrary
   lobby: LobbyState | null
   actions: ConsoleActions
@@ -73,7 +74,12 @@ export default function App() {
       <Navbar />
       <main id="main-content" className="console-content">
         <div hidden={!gameRoute}>
-          <GamePage lobby={lobby} actions={actions} subscribeToPlayerActions={subscribeToPlayerActions} />
+          <GamePage
+            lobby={lobby}
+            actions={actions}
+            settings={settings}
+            subscribeToPlayerActions={subscribeToPlayerActions}
+          />
         </div>
         <Outlet context={{ settings, updateSetting, games: gameLibrary, lobby, actions, subscribeToPlayerActions } satisfies OutletContext} />
       </main>

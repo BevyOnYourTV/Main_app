@@ -6,25 +6,28 @@
   <title>Belt Run</title>
   <style>
     * { box-sizing: border-box }
+    :root { --scale: 1 }
+    :root[data-text-size="large"] { --scale: 1.25 }
+    :root[data-text-size="extra-large"] { --scale: 1.5 }
     body { margin: 0; height: 100dvh; display: grid; grid-template-rows: auto auto minmax(0, 1fr);
-      background: #0a1019; color: #eff5f3; font: 600 clamp(13px, 2.8vh, 22px)/1.2 system-ui, sans-serif }
+      background: #0a1019; color: #eff5f3; font: 600 calc(clamp(13px, 2.8vh, 22px) * var(--scale))/1.2 system-ui, sans-serif }
     header, .pilots { display: flex; justify-content: space-between; align-items: center }
-    header { padding: .5em 2.5%; border-bottom: 1px solid #40505e }
+    header { gap: .5em; flex-wrap: wrap; padding: .5em 2.5%; border-bottom: 1px solid #40505e }
     h1 { margin: 0; font-size: 1.5em; letter-spacing: -.05em; text-transform: uppercase; font-style: italic }
     output { font: bold 1em ui-monospace, monospace; color: #ecce87 }
-    .pilots span { width: 50%; padding: .4em 2.5%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
-    #left { color: #83e8da; border-top: 3px solid }
-    #right { color: #ffaf7a; border-top: 3px solid }
+    .pilots span { width: 50%; padding: .4em 2.5%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; border-top: 3px solid }
+    #caption { text-align: center; flex: 1; font-weight: 700 }
+    #caption:empty { display: none }
     main { position: relative; min-height: 0 }
     canvas { width: 100%; height: 100%; display: block }
-    #notice { position: absolute; top: 40%; left: 50%; transform: translate(-50%,-50%); margin: 0;
+    #notice { overflow-wrap: anywhere; position: absolute; top: 40%; left: 50%; transform: translate(-50%,-50%); margin: 0;
       width: max-content; max-width: 90%; text-align: center; padding: .7em 1.2em; background: #101b29f5;
       border: 1px solid #687988; border-radius: .25em; font-weight: 700 }
     #notice:empty { display: none }
   </style>
 </head>
 <body>
-  <header><h1>Belt Run</h1><output id="clock" aria-label="Time remaining" aria-live="off">0:45</output></header>
+  <header><h1>Belt Run</h1><span id="caption" role="status"></span><output id="clock" aria-label="Time remaining" aria-live="off">0:45</output></header>
   <div class="pilots"><span id="left">P1</span><span id="right">P2</span></div>
   <main>
     <canvas aria-label="Side-by-side asteroid courses"></canvas>

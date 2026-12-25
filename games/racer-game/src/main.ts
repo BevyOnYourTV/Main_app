@@ -1,10 +1,11 @@
-import { createScreenSdk, createWindowTransport, type Player } from '@platform/sdk'
-import { draw } from './draw'
+import { createScreenSdk, createWindowTransport, type GameAccessibilitySettings, type Player } from '@platform/sdk'
+import { draw, pilotColors } from './draw'
 import { advance, newRace, ROUND_SECONDS, steer } from './race'
 
 const canvas = document.querySelector('canvas')!
 const ctx = canvas.getContext('2d')!
 const notice = document.querySelector<HTMLElement>('#notice')!
+const caption = document.querySelector<HTMLElement>('#caption')!
 const clock = document.querySelector<HTMLElement>('#clock')!
 const labels = [document.getElementById('left')!, document.getElementById('right')!]
 const transport = createWindowTransport({ host: window, target: window.parent, targetOrigin: '*' })
@@ -19,9 +20,50 @@ let remainder = 0
 let frame = 0
 let endTimer: number | undefined
 
+let settings = sdk.getSettings()
+let colors = pilotColors(settings.colorBlindMode)
+
+function updateCaption() {
+  let text = ''
+  if (settings.captions && !paused) {
+    if (phase === 'countdown') text = 'Get ready'
+    if (phase === 'racing') {
+      if (race.elapsed < 2) text = 'Go!'
+      else if (ROUND_SECONDS - race.elapsed <= 10) text = 'Final 10 seconds'
+    }
+    if (phase === 'finished') {
+      const [first, second] = race.ships
+      if (first.crashed && second.crashed) text = 'Both ships hit'
+      else if (first.crashed || second.crashed) text = first.crashed ? 'P1 hit' : 'P2 hit'
+      else text = 'Belt cleared'
+    }
+  }
+  if (caption.textContent !== text) caption.textContent = text
+}
+
+function paint() {
+  draw(canvas, ctx, race, colors, settings.disableFlashing)
+}
+
+function applySettings(next: Readonly<GameAccessibilitySettings>) {
+  settings = next
+  colors = pilotColors(settings.colorBlindMode)
+  document.documentElement.dataset.textSize = settings.textSize
+  labels.forEach((label, i) => { label.style.color = colors[i] })
+  updateCaption()
+  paint()
+}
+
+applySettings(settings)
+const stopSettings = sdk.onSettingsChange(applySettings)
+// Resizing or showing a hidden iframe must repaint even when the clock is paused.
+const resize = new ResizeObserver(paint)
+resize.observe(canvas)
+
 const stopPause = sdk.onPauseChange((next) => {
   if (phase === 'finished' || paused === next) return
   paused = next
+  updateCaption()
   if (paused) {
     cancelAnimationFrame(frame)
     notice.textContent = 'Paused'
@@ -71,7 +113,8 @@ function render(now: number) {
       notice.textContent = ''
     }
   } else if (phase === 'racing') {
-    remainder += dt
+    // Scale the shared simulation clock, keeping fixed physics steps and input handling.
+    remainder += dt * (settings.slowGameplay ? 0.25 : 1)
     const step = 1 / 60
     while (remainder >= step) {
       remainder -= step
@@ -83,7 +126,8 @@ function render(now: number) {
     const seconds = Math.max(0, Math.ceil(ROUND_SECONDS - race.elapsed))
     clock.textContent = '0:' + String(seconds).padStart(2, '0')
   }
-  draw(canvas, ctx, race)
+  updateCaption()
+  paint()
   if (phase !== 'finished') frame = requestAnimationFrame(render)
 }
 
@@ -91,6 +135,8 @@ frame = requestAnimationFrame(render)
 window.addEventListener('pagehide', () => {
   cancelAnimationFrame(frame)
   window.clearTimeout(endTimer)
+  resize.disconnect()
+  stopSettings()
   stopPause()
   stopInput()
   sdk.dispose()

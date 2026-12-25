@@ -4,23 +4,28 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import EndGameScreen from '../components/EndGameScreen/EndGameScreen'
 import type { OutletContext } from '../App'
 
-type GameFrameProps = Pick<OutletContext, 'actions' | 'subscribeToPlayerActions'> & {
+type GameFrameProps = Pick<OutletContext, 'actions' | 'settings' | 'subscribeToPlayerActions'> & {
   players: NonNullable<OutletContext['lobby']>['players']
   paused: boolean
   gameSrc: string
 }
 
-function GameFrame({ actions, players, paused, gameSrc, subscribeToPlayerActions }: GameFrameProps) {
+function GameFrame({ actions, players, paused, gameSrc, settings, subscribeToPlayerActions }: GameFrameProps) {
   const iframe = useRef<HTMLIFrameElement>(null)
   const sendToGame = useRef<((message: ScreenInbound) => void) | null>(null)
 
   const sendInitialState = useEffectEvent(() => {
     sendToGame.current?.({ type: 'pause-state', paused })
     sendToGame.current?.({ type: 'players', players })
+    sendToGame.current?.({ type: 'settings', settings })
   })
   useEffect(() => {
     sendToGame.current?.({ type: 'pause-state', paused })
   }, [paused])
+
+  useEffect(() => {
+    sendToGame.current?.({ type: 'settings', settings })
+  }, [settings])
 
   const forwardGameMessage = useEffectEvent(actions.sendGameMessage)
 
@@ -36,7 +41,7 @@ function GameFrame({ actions, players, paused, gameSrc, subscribeToPlayerActions
       if (!parsed.success) return
 
       if (parsed.data.type === 'ready') {
-        // createScreenSdk sends 'ready' once it can receive the player roster.
+        // createScreenSdk sends 'ready' once it can receive the initial state.
         sendToGame.current = transport.send
         sendInitialState()
         return
@@ -98,9 +103,9 @@ function GameFileCheck(props: GameFrameProps) {
   return <GameFrame {...props} />
 }
 
-type GamePageProps = Pick<OutletContext, 'lobby' | 'actions' | 'subscribeToPlayerActions'>
+type GamePageProps = Pick<OutletContext, 'lobby' | 'actions' | 'settings' | 'subscribeToPlayerActions'>
 
-export default function GamePage({ lobby, actions, subscribeToPlayerActions }: GamePageProps) {
+export default function GamePage({ lobby, actions, settings, subscribeToPlayerActions }: GamePageProps) {
   if (!lobby) {
     return <h1>Lobby is not loaded, make sure the server is running and reachable</h1>
   }
@@ -135,6 +140,7 @@ export default function GamePage({ lobby, actions, subscribeToPlayerActions }: G
       key={`${lobby.roomCode}:${gameSrc}`}
       paused={lobby.status === 'paused'}
       players={lobby.players}
+      settings={settings}
       actions={actions}
       gameSrc={gameSrc}
       subscribeToPlayerActions={subscribeToPlayerActions}

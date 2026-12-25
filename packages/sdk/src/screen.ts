@@ -1,3 +1,4 @@
+import { gameAccessibilitySettingsSchema, type GameAccessibilitySettings } from './accessibility.ts'
 import { createEmitter } from './emitter.ts'
 import {
   controllerLayoutSchema,
@@ -33,6 +34,9 @@ export type ScreenSdk = {
   dispose: () => void
   end: () => void
   getPlayers: () => readonly Player[]
+  /** Returns defaults until the console sends its initial settings. */
+  getSettings: () => Readonly<GameAccessibilitySettings>
+  onSettingsChange: (handler: (settings: Readonly<GameAccessibilitySettings>) => void) => Unsubscribe
   onAction: (handler: (event: PlayerAction) => void) => Unsubscribe
   onPauseChange: (handler: (paused: boolean) => void) => Unsubscribe
   onPlayerJoin: (handler: (player: Player) => void) => Unsubscribe
@@ -67,11 +71,17 @@ export function createScreenSdk(
   const joined = createEmitter<Player>()
   const left = createEmitter<string>()
   const pauseChanges = createEmitter<boolean>()
+  const settingsChanges = createEmitter<Readonly<GameAccessibilitySettings>>()
+  let settings = Object.freeze(gameAccessibilitySettingsSchema.parse({}))
   const actions = createEmitter<PlayerAction>()
   let players: readonly Player[] = []
 
   const handle = (message: ScreenInbound) => {
     switch (message.type) {
+      case 'settings':
+        settings = Object.freeze(message.settings)
+        settingsChanges.emit(settings)
+        break
       case 'pause-state':
         pauseChanges.emit(message.paused)
         break
@@ -118,6 +128,8 @@ export function createScreenSdk(
     dispose: stop,
     end: () => lifecycle('end'),
     getPlayers: () => players,
+    getSettings: () => settings,
+    onSettingsChange: settingsChanges.subscribe,
     onAction: actions.subscribe,
     onPauseChange: pauseChanges.subscribe,
     onPlayerJoin: joined.subscribe,
