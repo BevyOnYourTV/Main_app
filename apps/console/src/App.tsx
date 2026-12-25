@@ -1,28 +1,13 @@
-import { Outlet } from 'react-router';
+import { matchPath, Outlet, useMatch, useNavigate } from 'react-router';
+import GamePage from './pages/GamePage';
 import Navbar from './components/NavBar/NavBar';
 import { createSpatialNavigation, type SpatialNavigation } from '@platform/spatial-navigation'
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { init_connector, type Connector, type ServerEventPayloads } from '@platform/server-connector';
 import { gameLibrary } from './handlers/gameLibraryHandler';
 import { subscribeToLobbyEvents, type LobbyState } from './handlers/lobbyHandler';
 import { handleNavigation } from './handlers/navigationHandler';
 import { type ConsoleActions, createConsoleActions } from './handlers/consoleActions';
-import type { ControllerLayout } from '@platform/sdk';
-
-const masterControllerLayout : ControllerLayout = {
-    components: [
-      {
-        id: 'dpad1',
-        kind: 'dpad',
-        label: 'D-Pad 1',
-      },
-      {
-        id: 'confirmButton',
-        kind: 'button',
-        label: 'confirm',
-      },
-    ],
-  }
 
 export type OutletContext = {
   games: typeof gameLibrary
@@ -32,6 +17,8 @@ export type OutletContext = {
 }
 
 export default function App() {
+  const navigate = useNavigate()
+  const gameRoute = useMatch('/game')
   const [lobby, setLobby] = useState<LobbyState | null>(null);
   const connector = useRef<Connector | null>(null);
   const navigation = useRef<SpatialNavigation>(null);
@@ -45,6 +32,10 @@ export default function App() {
     }
   }, [])
 
+  const onGameStarted = useEffectEvent(() => {
+    if (!matchPath('/game', window.location.pathname)) void navigate('/game')
+  })
+
   useEffect(() => {
     const connection = init_connector((roomCode) => {
       if (roomCode === null) setLobby(null);
@@ -52,6 +43,7 @@ export default function App() {
     connector.current = connection;
     const unsubscribeLobby = subscribeToLobbyEvents(connection, setLobby);
 
+    const unsubscribeStarted = connection.on('game:started', () => onGameStarted())
     const unsubscribeNavigation = connection.on('screen:command', (payload) => {
       if (navigation.current) handleNavigation(navigation.current, payload);
     });
@@ -59,23 +51,13 @@ export default function App() {
     connection.connect('console');
 
     return () => {
+      unsubscribeStarted()
       unsubscribeNavigation();
       unsubscribeLobby();
       connector.current = null;
       connection.closeConnection();
     }
   }, [])
-
-  useEffect(()=> {
-    const connection = connector.current
-    if (!connection) { return }
-
-    if (lobby?.status === "waiting" || lobby?.status === "finished") {
-      console.log("sending master controller layout");
-      connection.sendEvent("game:message", { type: 'set-controller', layout: masterControllerLayout, playerId: lobby.masterControllerId })
-    }
-
-  }, [lobby, connector])
 
   const actions = createConsoleActions((event, payload) => {
     connector.current?.sendEvent(event, payload)
@@ -88,6 +70,9 @@ export default function App() {
     <>
       <Navbar />
       <main id="main-content" className="console-content">
+        <div hidden={!gameRoute}>
+          <GamePage lobby={lobby} actions={actions} subscribeToPlayerActions={subscribeToPlayerActions} />
+        </div>
         <Outlet context={{ games: gameLibrary, lobby, actions, subscribeToPlayerActions } satisfies OutletContext} />
       </main>
     </>

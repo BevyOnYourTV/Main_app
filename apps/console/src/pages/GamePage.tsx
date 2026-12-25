@@ -1,20 +1,27 @@
+import Button from '../components/Button/Button'
 import { createWindowTransport, screenOutboundSchema, type ScreenInbound } from '@platform/sdk'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
-import { useOutletContext } from 'react-router'
+import EndGameScreen from '../components/EndGameScreen/EndGameScreen'
 import type { OutletContext } from '../App'
 
 type GameFrameProps = Pick<OutletContext, 'actions' | 'subscribeToPlayerActions'> & {
   players: NonNullable<OutletContext['lobby']>['players']
+  paused: boolean
   gameSrc: string
 }
 
-function GameFrame({ actions, players, gameSrc, subscribeToPlayerActions }: GameFrameProps) {
+function GameFrame({ actions, players, paused, gameSrc, subscribeToPlayerActions }: GameFrameProps) {
   const iframe = useRef<HTMLIFrameElement>(null)
   const sendToGame = useRef<((message: ScreenInbound) => void) | null>(null)
 
-  const sendInitialPlayers = useEffectEvent(() => {
+  const sendInitialState = useEffectEvent(() => {
+    sendToGame.current?.({ type: 'pause-state', paused })
     sendToGame.current?.({ type: 'players', players })
   })
+  useEffect(() => {
+    sendToGame.current?.({ type: 'pause-state', paused })
+  }, [paused])
+
   const forwardGameMessage = useEffectEvent(actions.sendGameMessage)
 
   useEffect(() => {
@@ -31,7 +38,7 @@ function GameFrame({ actions, players, gameSrc, subscribeToPlayerActions }: Game
       if (parsed.data.type === 'ready') {
         // createScreenSdk sends 'ready' once it can receive the player roster.
         sendToGame.current = transport.send
-        sendInitialPlayers()
+        sendInitialState()
         return
       }
 
@@ -91,15 +98,34 @@ function GameFileCheck(props: GameFrameProps) {
   return <GameFrame {...props} />
 }
 
-export default function GamePage() {
-  const { lobby, actions, subscribeToPlayerActions } = useOutletContext<OutletContext>()
+type GamePageProps = Pick<OutletContext, 'lobby' | 'actions' | 'subscribeToPlayerActions'>
 
-  if (lobby?.status !== 'playing') {
-    return <h1>Waiting for a game to be selected</h1>
+export default function GamePage({ lobby, actions, subscribeToPlayerActions }: GamePageProps) {
+  if (!lobby) {
+    return <h1>Lobby is not loaded, make sure the server is running and reachable</h1>
   }
 
-  if (!lobby.gameId) {
-    return <h1>This game is unavailable on the console</h1>
+  const gameId = lobby.gameId
+  if (lobby.status === 'finished' && gameId) {
+    return (
+      <EndGameScreen
+        gameId={gameId}
+        playerCount={lobby.players.length}
+        results={lobby.results}
+        onPlayAgain={() => actions.startGame(gameId)}
+      />
+    )
+  }
+
+  if (lobby.status === 'waiting' || !lobby.gameId) {
+    return (
+      <>
+        <h1 className="console-heading">Waiting for a game to be selected</h1>
+        <Button to="/library">
+          Go to game library
+        </Button>
+      </>
+    )
   }
 
   const gameSrc = `/games/${encodeURIComponent(lobby.gameId)}/index.html`
@@ -107,6 +133,7 @@ export default function GamePage() {
   return (
     <GameFileCheck
       key={`${lobby.roomCode}:${gameSrc}`}
+      paused={lobby.status === 'paused'}
       players={lobby.players}
       actions={actions}
       gameSrc={gameSrc}

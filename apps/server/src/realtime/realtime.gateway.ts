@@ -41,7 +41,10 @@ type Room = {
   players: Map<string, RoomPlayer>;
   status: RoomStatus;
   gameId?: string;
+  navigationLayout: ControllerLayout;
   layout?: ControllerLayout;
+  scores: Map<string, number>;
+  results?: { playerId: string; name: string; points: number }[];
   playerLayouts: Map<string, ControllerLayout>;
   /** Player whose turn it is, or null when the game uses no turns or it is nobody's turn. */
   turnPlayerId: string | null;
@@ -145,6 +148,13 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
       hostId,
       hostSocketId: socket.id,
       players: new Map(),
+      navigationLayout: {
+        components: [
+          { id: 'dpad1', kind: 'dpad', label: 'D-Pad 1' },
+          { id: 'confirmButton', kind: 'button', label: 'confirm' },
+        ],
+      },
+      scores: new Map(),
       playerLayouts: new Map(),
       status: 'waiting',
       turnPlayerId: null,
@@ -192,8 +202,6 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
     });
     socket.to(room.code).emit('player:joined', this.envelope('player:joined', { player: this.publicPlayer(player) }));
     this.broadcastRoomState(room);
-    const currentLayout = room.playerLayouts.get(player.id) ?? room.layout;
-    if (currentLayout) this.emit(socket, 'game:layout', { layout: currentLayout });
     if (room.turnPlayerId !== null) this.emit(socket, 'game:turn', { isYourTurn: room.turnPlayerId === player.id });
     this.logger.debug(`${this.roleLogPrefix(socket)}Controller joined room=${room.code} player=${player.id} players=${room.players.size}/${MAX_PLAYERS}`);
   }
@@ -242,13 +250,6 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
     if (restoredRoom) {
       this.broadcastRoomState(restoredRoom);
       if (restoredPlayerId) {
-        const layout = restoredRoom.playerLayouts.get(restoredPlayerId) ?? restoredRoom.layout;
-        if (layout) {
-          this.emit(socket, 'game:layout', {
-            layout,
-            ...(restoredRoom.playerLayouts.has(restoredPlayerId) ? { playerId: restoredPlayerId } : {}),
-          });
-        }
         if (restoredRoom.turnPlayerId !== null) {
           this.emit(socket, 'game:turn', { isYourTurn: restoredRoom.turnPlayerId === restoredPlayerId });
         }
@@ -284,6 +285,7 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
       this.sendError(target, 'error', 'UNAUTHORIZED', 'You were removed from the room', undefined, socket);
     }
     room.players.delete(player.id);
+    room.scores.delete(player.id);
     room.playerLayouts.delete(player.id);
     if (room.masterControllerId === player.id) {
       room.masterControllerId = room.players.keys().next().value;
@@ -300,6 +302,12 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
     if (!parsed) return;
     const room = this.roomForManager(socket);
     if (!room) return this.sendError(socket, 'error', 'UNAUTHORIZED', 'Only the screen host or master controller can start a game');
+    if (room.gameId !== parsed.payload.gameId || room.status === 'finished') {
+      room.scores.clear();
+      room.results = undefined;
+      room.layout = undefined;
+      room.playerLayouts.clear();
+    }
     room.gameId = parsed.payload.gameId;
     room.status = 'playing';
     this.server.to(room.code).emit('game:started', this.envelope('game:started', { gameId: room.gameId }));
@@ -356,6 +364,14 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
     if ((room.status !== 'playing' && room.status !== 'paused') || !room.gameId) {
       return this.sendError(socket, 'error', 'CONFLICT', 'Only an active game can be stopped');
     }
+    this.finishGame(room);
+  }
+
+  private finishGame(room: Room): void {
+    if (room.status === 'finished') return;
+    room.results = Array.from(room.players.values(), ({ id, name }) => ({
+      playerId: id, name, points: room.scores.get(id) ?? 0,
+    })).sort((a, b) => b.points - a.points);
     room.status = 'finished';
     this.server.to(room.code).emit('game:ended', this.envelope('game:ended', { gameId: room.gameId }));
     this.broadcastRoomState(room);
@@ -433,19 +449,10 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
           room.layout = message.layout;
           room.playerLayouts.clear();
         }
-        const targets = message.playerId
-          ? [room.players.get(message.playerId)].filter((player): player is RoomPlayer => Boolean(player))
-          : [...room.players.values()];
-        for (const player of targets) {
-          const socket = this.server.sockets.get(player.socketId);
-          socket?.emit('game:layout', this.envelope('game:layout', {
-            layout: message.layout,
-            ...(message.playerId ? { playerId: message.playerId } : {}),
-          }));
-        }
+        const recipients = room.status === 'playing' ? this.sendLayouts(room, message.playerId) : 0;
         const componentIds = message.layout.components.map(({ id }) => id);
         this.logger.debug(
-          `${this.roleLogPrefix(sender)}Controller layout updated room=${room.code} target=${message.playerId ?? 'all'} recipients=${targets.length} componentIds=${JSON.stringify(componentIds)}`,
+          `${this.roleLogPrefix(sender)}Controller layout updated room=${room.code} target=${message.playerId ?? 'all'} recipients=${recipients} componentIds=${JSON.stringify(componentIds)}`,
         );
         return;
       }
@@ -457,10 +464,9 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
         return;
       }
       case 'lifecycle':
+        if (room.status === 'finished') return;
         if (message.phase === 'end') {
-          room.status = 'finished';
-          this.server.to(room.code).emit('game:ended', this.envelope('game:ended', { gameId: room.gameId }));
-          this.broadcastRoomState(room);
+          this.finishGame(room);
           this.logger.debug(`${this.roleLogPrefix(sender)}Game ended room=${room.code} game=${room.gameId ?? 'unknown'}`);
         } else if (message.phase === 'start' || message.phase === 'resume') {
           if (!room.gameId) return;
@@ -476,7 +482,8 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
         }
         return;
       case 'score':
-        if (room.players.has(message.playerId)) {
+        if (room.players.has(message.playerId) && (room.status === 'playing' || room.status === 'paused')) {
+          room.scores.set(message.playerId, message.points);
           this.server.to(room.code).emit('game:score', this.envelope('game:score', {
             playerId: message.playerId,
             points: message.points,
@@ -534,6 +541,7 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
     const wasController = socket.data.role === 'controller';
     if (wasController) {
       room.players.delete(playerId);
+      room.scores.delete(playerId);
       room.playerLayouts.delete(playerId);
       if (room.masterControllerId === playerId) {
         room.masterControllerId = room.players.keys().next().value;
@@ -584,6 +592,24 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
     return this.roomForHost(socket) ?? this.roomForMasterController(socket);
   }
 
+  private sendLayouts(room: Room, targetId?: string): number {
+    let recipients = 0;
+    for (const player of room.players.values()) {
+      if (targetId && targetId !== player.id) continue;
+      const socket = this.server.sockets.get(player.socketId);
+      if (!socket) continue;
+
+      const navigating = room.status !== 'playing';
+      if (navigating && player.id !== room.masterControllerId) continue;
+      const personal = navigating ? room.navigationLayout : room.playerLayouts.get(player.id);
+      const layout = personal ?? room.layout;
+      if (!layout) continue;
+      this.emit(socket, 'game:layout', { layout, ...(personal ? { playerId: player.id } : {}) });
+      recipients++;
+    }
+    return recipients;
+  }
+
   private broadcastRoomState(room: Room): void {
     this.server.to(room.code).emit('room:state', this.envelope('room:state', {
       roomCode: room.code,
@@ -592,7 +618,9 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
       players: this.publicPlayers(room),
       ...(room.gameId ? { gameId: room.gameId } : {}),
       status: room.status,
+      ...(room.results ? { results: room.results } : {}),
     }));
+    this.sendLayouts(room);
   }
 
   private publicPlayers(room: Room): Player[] {

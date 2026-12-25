@@ -57,11 +57,47 @@ body {
   outline-offset: -3px;
 }
 
+.controller-shell {
+  min-block-size: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+.controller-navbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: max(.5rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) .5rem max(1rem, env(safe-area-inset-left));
+  background: #10151e;
+  border-bottom: 1px solid #293345;
+}
+
+.controller-navbar :is(button, a) {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  min-height: 2.75rem;
+  padding-inline: .875rem;
+  border-radius: .625rem;
+  font-weight: 600;
+}
+
+.controller-navbar button {
+  background: #263449;
+}
+
+.controller-navbar button:disabled {
+  color: #a4afbf;
+  background: transparent;
+}
+
 .controller-content {
   box-sizing: border-box;
   display: grid;
   align-content: safe center;
-  min-block-size: 100dvh;
+  flex: 1;
+  justify-items: center;
+  gap: 1rem;
   padding-top: max(1rem, env(safe-area-inset-top));
   padding-right: max(1rem, env(safe-area-inset-right));
   padding-bottom: max(1rem, env(safe-area-inset-bottom));

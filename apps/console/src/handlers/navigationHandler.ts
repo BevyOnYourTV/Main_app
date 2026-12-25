@@ -17,8 +17,11 @@ export function handleNavigation(navigation: SpatialNavigation, payload: ServerE
         navigation.confirm();
         break;
 
-      case 'back':
-        navigation.goBack();
+      case 'back': {
+        const modal = document.querySelector<HTMLDialogElement>('dialog:modal')
+        if (modal) modal.requestClose()
+        else navigation.goBack()
         break;
+      }
     }
   }

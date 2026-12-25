@@ -1,3 +1,4 @@
+import Button from '../Button/Button'
 import type { ServerEventPayloads } from '@platform/server-connector'
 
 type LobbyPlayerListProps = {
@@ -16,20 +17,18 @@ export function LobbyPlayerList({ players, masterControllerId, capacity, onKick 
           <span>{player.id === masterControllerId ? 'Master controller' : 'Player'}</span>
           <span>{player.name}</span>
           <div className="lobby-player-actions">
-            <button
-              type="button"
+            <Button
               aria-label={`Kick ${player.name}`}
               onClick={() => onKick(player.id)}
             >
               Kick
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
               aria-label={`Promote ${player.name} (unavailable)`}
               disabled
             >
               Promote
-            </button>
+            </Button>
           </div>
         </li>
       ))}

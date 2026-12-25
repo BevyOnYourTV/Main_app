@@ -12,14 +12,28 @@ const sdk = createScreenSdk(transport)
 const race = newRace()
 let pilots: readonly Player[] = []
 let phase: 'waiting' | 'countdown' | 'racing' | 'finished' = 'waiting'
+let paused = false
 let countdown = 3
 let previous: number | undefined
 let remainder = 0
 let frame = 0
 let endTimer: number | undefined
 
+const stopPause = sdk.onPauseChange((next) => {
+  if (phase === 'finished' || paused === next) return
+  paused = next
+  if (paused) {
+    cancelAnimationFrame(frame)
+    notice.textContent = 'Paused'
+  } else {
+    previous = undefined
+    notice.textContent = phase === 'waiting' ? 'Waiting for two pilots…' : ''
+    frame = requestAnimationFrame(render)
+  }
+})
+
 const stopInput = sdk.onAction(({ playerId, action }) => {
-  if (phase !== 'racing' || action.value.kind !== 'button' || !action.value.pressed) return
+  if (paused || phase !== 'racing' || action.value.kind !== 'button' || !action.value.pressed) return
   const ship = race.ships[pilots.findIndex(player => player.id === playerId)]
   if (!ship) return
   if (action.componentId === 'left') steer(ship, -1)
@@ -77,6 +91,7 @@ frame = requestAnimationFrame(render)
 window.addEventListener('pagehide', () => {
   cancelAnimationFrame(frame)
   window.clearTimeout(endTimer)
+  stopPause()
   stopInput()
   sdk.dispose()
   transport.close()

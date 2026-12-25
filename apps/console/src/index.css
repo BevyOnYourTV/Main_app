@@ -14,14 +14,6 @@
   color: CanvasText;
 }
 
-.play-button {
-  color: green;
-}
-
-.play-button[aria-disabled="true"] {
-  color: red;
-}
-
 .skip-link:not(:focus) {
   clip-path: inset(50%);
 }
@@ -33,7 +25,7 @@
 
 .console-nav {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   border-block-end: 1px solid currentColor;
 }
 
@@ -142,16 +134,6 @@
 .lobby-player-actions {
   display: flex;
   gap: 0.5rem;
-}
-
-.lobby-player-actions button {
-  min-block-size: 2rem;
-  padding-inline: 0.5rem;
-  border: 1px solid currentColor;
-}
-
-.lobby-player-actions button:disabled {
-  color: GrayText;
 }
 
 .lobby-empty-slot,

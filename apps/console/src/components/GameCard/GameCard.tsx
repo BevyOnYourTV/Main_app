@@ -1,31 +1,26 @@
+import { playerCountLabel } from '../../handlers/gameLibraryHandler'
+import Button from '../Button/Button'
 import type { GameManifest } from "@platform/sdk";
-import { playerCountMatch } from "../../pages/GamesLibraryPage"
 
 export type GameCardProps = {
-  playercount: number,
+  canPlay: boolean,
   game: GameManifest,
   onclick: () => void
 }
 
-export default function GameCard({playercount, game, onclick}: GameCardProps) {
-  const canPlay = playerCountMatch(playercount, game.minPlayers, game.maxPlayers);
+export default function GameCard({canPlay, game, onclick}: GameCardProps) {
 
   return (
     <li className="games-library-card">
       <h2>{game.name}</h2>
       <p>{game.description}</p>
-      <p>
-        {game.minPlayers === game.maxPlayers
-          ? game.minPlayers
-          : `${game.minPlayers}–${game.maxPlayers}`}{' '}
-        {game.maxPlayers === 1 ? 'player' : 'players'}
-      </p>
+      <p>{playerCountLabel(game)}</p>
       {game.accessibility.length > 0 && (
         <p>Accessibility: {game.accessibility.map((feature) => feature.replaceAll('-', ' ')).join(', ')}</p>
       )}
-      <button className="play-button" aria-disabled={!canPlay} onClick={onclick}>
+      <Button disabled={!canPlay} onClick={onclick}>
         Play
-      </button>
+      </Button>
     </li>
   )
 }
